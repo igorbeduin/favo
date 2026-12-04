@@ -1,15 +1,26 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import type { ApiConfig } from "./config.js";
+import { RealtimeHub } from "./realtime/hub.js";
 import { createAuthRoutes } from "./routes/auth.js";
+import { createChatRoutes } from "./routes/chat.js";
 import { createFriendRoutes } from "./routes/friends.js";
+import { createGroupRoutes } from "./routes/groups.js";
+import { type StoragePresigner, createR2Presigner } from "./storage/r2.js";
 
 export interface AppDependencies {
   db: Pool;
   config: ApiConfig;
+  storage?: StoragePresigner;
+  realtime?: RealtimeHub;
 }
 
-export function createApp({ db, config }: AppDependencies): Hono {
+export function createApp({
+  db,
+  config,
+  storage = createR2Presigner(config),
+  realtime = new RealtimeHub(),
+}: AppDependencies): Hono {
   const app = new Hono();
 
   app.get("/health", async (c) => {
@@ -23,6 +34,8 @@ export function createApp({ db, config }: AppDependencies): Hono {
 
   app.route("/", createAuthRoutes(db, config));
   app.route("/", createFriendRoutes(db, config));
+  app.route("/", createGroupRoutes(db, config));
+  app.route("/", createChatRoutes(db, config, storage, realtime));
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
 

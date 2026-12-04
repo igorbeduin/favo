@@ -165,3 +165,12 @@ export const createMeetupSchema = z.object({
 export const upsertRsvpSchema = z.object({
   status: z.enum(["going", "maybe", "not_going"]),
 });
+
+export const addMemberSchema = z.object({
+  userId: z.string().uuid(),
+  role: z.enum(["admin", "member"]).default("member"),
+});
+
+export const updateCoverSchema = z.object({
+  attachmentId: z.string().uuid(),
+});
