@@ -1,0 +1,320 @@
+---
+import BeeIllustrations from "../components/BeeIllustrations.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout
+  locale="pt-BR"
+  title="Curadoria Visual (#3) — Favo"
+  description="Painel interno para comparar as 3 direções visuais do Favo em modo claro e escuro antes de fechar o DESIGN.md."
+  canonicalPath="/curadoria"
+  noindex={true}
+>
+  <section class="container curation-head">
+    <span class="pill">Issue #3 · Curadoria aberta para decisão do dono</span>
+    <h1>Três caminhos visuais para a identidade "Favo"</h1>
+    <p class="hero-lead">
+      Use o botão <strong>Tema</strong> no topo para comparar as três linhas em modo claro e escuro.
+      Todas usam o mesmo exemplo de encontro (<em>Commander de Sexta</em> + votação de local) para
+      facilitar a comparação justa de hierarquia, densidade e personalidade.
+    </p>
+  </section>
+
+  <section class="container curation-grid">
+    <!-- LINHA A -->
+    <article class="curation-board board-a">
+      <header class="board-meta">
+        <span class="pill">Linha A</span>
+        <h2>Editorial Caloroso (Colmeia Arquitetônica)</h2>
+        <p>
+          Papel/cera quente, âmbar de alto contraste, hexágonos apenas como moldura de identidade
+          (sem comprometer leitura de listas e chat) e abelhinhas SVG nos presets/estados vazios.
+        </p>
+      </header>
+
+      <div class="mock mock-a">
+        <div class="mock-a-top">
+          <BeeIllustrations scene="magic" label="Mesa de Magic na Linha A" />
+          <div>
+            <strong>Commander de Sexta</strong>
+            <span>Grupo fechado · 6 amigos · Módulos: Magic + Vencedores</span>
+          </div>
+        </div>
+        <div class="mock-a-vote">
+          <div class="vote-row winner">
+            <span>Taverna das Cartas (Google Places)</span>
+            <strong>4 votos</strong>
+          </div>
+          <div class="vote-row">
+            <span>Casa do Host (endereço privado)</span>
+            <strong>3 votos</strong>
+          </div>
+        </div>
+        <div class="mock-a-note">
+          Nota do local: mesa grande nos fundos, boa iluminação e estacionamento na rua lateral.
+        </div>
+      </div>
+    </article>
+
+    <!-- LINHA B -->
+    <article class="curation-board board-b">
+      <header class="board-meta">
+        <span class="pill">Linha B</span>
+        <h2>Colmeia Ilustrativa Interativa</h2>
+        <p>
+          Experiência espacial e lúdica: a tela inicial é uma colmeia viva onde cada grupo ocupa um
+          nicho hexagonal ilustrado (sofá, mesa de jogos, leitura, bar) clicável para entrar na sala.
+        </p>
+      </header>
+
+      <div class="mock mock-b">
+        <div class="hex-cluster" aria-label="Exemplo de grade espacial hexagonal de grupos">
+          <div class="hex-tile hex-tile-active">
+            <BeeIllustrations scene="magic" />
+            <strong>Magic</strong>
+            <small>Votação aberta</small>
+          </div>
+          <div class="hex-tile">
+            <BeeIllustrations scene="book_club" />
+            <strong>Livros</strong>
+            <small>Sábado · 16h</small>
+          </div>
+          <div class="hex-tile">
+            <BeeIllustrations scene="cinema" />
+            <strong>Cinema</strong>
+            <small>2 fixadas</small>
+          </div>
+          <div class="hex-tile">
+            <BeeIllustrations scene="bars" />
+            <strong>Bares</strong>
+            <small>Ranking: 9</small>
+          </div>
+        </div>
+        <p class="mock-b-caption">
+          Ao tocar em um nicho, abre-se o painel do grupo com chat, mapa e módulos daquela turma.
+        </p>
+      </div>
+    </article>
+
+    <!-- LINHA C -->
+    <article class="curation-board board-c">
+      <header class="board-meta">
+        <span class="pill">Linha C</span>
+        <h2>Minimalista Funcional + Favos Sutis</h2>
+        <p>
+          Máxima densidade de informação e velocidade visual (superfícies neutras limpas), deixando
+          o tema de colmeia/abelhas discreto em ícones, selos e capas padrão.
+        </p>
+      </header>
+
+      <div class="mock mock-c">
+        <div class="mock-c-head">
+          <strong>Commander de Sexta</strong>
+          <span class="c-badge">Votação ativa</span>
+        </div>
+        <dl class="mock-c-dl">
+          <div>
+            <dt>Local líder</dt>
+            <dd>Taverna das Cartas (4/6 votos) · Waze / Maps</dd>
+          </div>
+          <div>
+            <dt>Fixadas</dt>
+            <dd>2 mensagens · Regra de proxys + horários</dd>
+          </div>
+          <div>
+            <dt>Última sessão</dt>
+            <dd>Vencedor: Deck Edgar Markov · 52 min</dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+  </section>
+
+  <style>
+    .curation-head {
+      padding-block: 2.25rem 1.5rem;
+    }
+
+    .curation-grid {
+      display: grid;
+      gap: 1.5rem;
+      padding-bottom: 3.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    }
+
+    .curation-board {
+      border: 1px solid var(--favo-border);
+      border-radius: var(--favo-radius-lg);
+      background: var(--favo-surface);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .board-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .board-meta h2 {
+      font-size: 1.25rem;
+      margin: 0;
+    }
+
+    .board-meta p {
+      margin: 0;
+      color: var(--favo-ink-muted);
+      font-size: 0.92rem;
+    }
+
+    .mock {
+      border-radius: var(--favo-radius-md);
+      padding: 1rem;
+      border: 1px solid var(--favo-border);
+    }
+
+    /* Linha A */
+    .mock-a {
+      background: var(--favo-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .mock-a-top {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .mock-a-top span {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--favo-ink-muted);
+    }
+
+    .mock-a-vote {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .vote-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: var(--favo-surface);
+      border: 1px solid var(--favo-border);
+      font-size: 0.88rem;
+    }
+
+    .vote-row strong {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .vote-row.winner {
+      border-color: var(--favo-amber);
+      background: var(--favo-amber-soft);
+    }
+
+    .mock-a-note {
+      font-size: 0.84rem;
+      color: var(--favo-ink-muted);
+      border-left: 3px solid var(--favo-leaf);
+      padding-left: 0.65rem;
+    }
+
+    /* Linha B */
+    .mock-b {
+      background: var(--favo-amber-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .hex-cluster {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .hex-tile {
+      background: var(--favo-surface);
+      border: 2px solid var(--favo-border);
+      border-radius: 18px;
+      padding: 0.7rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.25rem;
+      font-size: 0.86rem;
+    }
+
+    .hex-tile-active {
+      border-color: var(--favo-amber);
+    }
+
+    .hex-tile small {
+      color: var(--favo-ink-muted);
+      font-size: 0.76rem;
+    }
+
+    .mock-b-caption {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--favo-ink);
+    }
+
+    /* Linha C */
+    .mock-c {
+      background: var(--favo-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .mock-c-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--favo-border);
+    }
+
+    .c-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      background: var(--favo-leaf-soft);
+      color: var(--favo-leaf);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mock-c-dl {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .mock-c-dl dt {
+      font-size: 0.76rem;
+      color: var(--favo-ink-muted);
+      font-weight: 700;
+    }
+
+    .mock-c-dl dd {
+      margin: 0.1rem 0 0;
+      font-size: 0.88rem;
+    }
+  </style>
+</BaseLayout>

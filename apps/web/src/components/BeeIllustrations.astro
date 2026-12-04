@@ -1,0 +1,139 @@
+---
+export interface Props {
+  scene: "hive-hero" | "magic" | "board_games" | "book_club" | "cinema" | "sports" | "bars";
+  label?: string;
+}
+
+const { scene, label } = Astro.props;
+const isDecorative = !label;
+---
+
+{scene === "hive-hero" ? (
+  <svg
+    viewBox="0 0 420 340"
+    role={isDecorative ? undefined : "img"}
+    aria-label={label}
+    aria-hidden={isDecorative ? "true" : undefined}
+    class="favo-svg-hero"
+  >
+    <defs>
+      <polygon id="favo-hex" points="60,4 112,34 112,94 60,124 8,94 8,34" />
+    </defs>
+
+    <!-- Célula 1: Magic (mesa de cartas) -->
+    <g transform="translate(22, 18)">
+      <use href="#favo-hex" fill="var(--favo-amber-soft)" stroke="var(--favo-amber)" stroke-width="2.5" />
+      <rect x="44" y="42" width="16" height="24" rx="2" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" transform="rotate(-10 52 54)" />
+      <rect x="60" y="44" width="16" height="24" rx="2" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" transform="rotate(9 68 56)" />
+      <!-- Abelhinha -->
+      <ellipse cx="60" cy="88" rx="14" ry="9" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" />
+      <line x1="56" y1="80" x2="56" y2="96" stroke="var(--favo-ink)" stroke-width="2.5" />
+      <line x1="64" y1="80" x2="64" y2="96" stroke="var(--favo-ink)" stroke-width="2.5" />
+      <ellipse cx="56" cy="76" rx="6" ry="4" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="1.5" />
+      <ellipse cx="66" cy="76" rx="6" ry="4" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="1.5" />
+    </g>
+
+    <!-- Célula 2: Clube do livro -->
+    <g transform="translate(150, 18)">
+      <use href="#favo-hex" fill="var(--favo-surface)" stroke="var(--favo-border)" stroke-width="2.5" />
+      <path d="M36 56 Q48 48 60 56 Q72 48 84 56 L84 74 Q72 67 60 74 Q48 67 36 74 Z" fill="var(--favo-leaf-soft)" stroke="var(--favo-leaf)" stroke-width="2" />
+      <line x1="60" y1="56" x2="60" y2="74" stroke="var(--favo-leaf)" stroke-width="2" />
+      <ellipse cx="60" cy="92" rx="13" ry="8" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" />
+      <line x1="57" y1="84" x2="57" y2="100" stroke="var(--favo-ink)" stroke-width="2.2" />
+      <line x1="64" y1="84" x2="64" y2="100" stroke="var(--favo-ink)" stroke-width="2.2" />
+    </g>
+
+    <!-- Célula 3: Cinema (sofá) -->
+    <g transform="translate(278, 18)">
+      <use href="#favo-hex" fill="var(--favo-surface-alt)" stroke="var(--favo-border)" stroke-width="2.5" />
+      <rect x="34" y="42" width="52" height="28" rx="4" fill="var(--favo-ink)" />
+      <polygon points="55,50 69,56 55,62" fill="var(--favo-honey-fill)" />
+      <rect x="38" y="80" width="44" height="14" rx="5" fill="var(--favo-amber-soft)" stroke="var(--favo-amber)" stroke-width="2" />
+    </g>
+
+    <!-- Célula 4: Mapa & Votação central (destaque) -->
+    <g transform="translate(86, 114)">
+      <use href="#favo-hex" fill="var(--favo-amber)" stroke="var(--favo-ink)" stroke-width="2.5" />
+      <path d="M60 34 C46 34 38 44 38 56 C38 72 60 94 60 94 C60 94 82 72 82 56 C82 44 74 34 60 34 Z" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2.2" />
+      <circle cx="60" cy="55" r="8" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" />
+    </g>
+
+    <!-- Célula 5: Bares / Brinde -->
+    <g transform="translate(214, 114)">
+      <use href="#favo-hex" fill="var(--favo-amber-soft)" stroke="var(--favo-amber)" stroke-width="2.5" />
+      <rect x="44" y="48" width="18" height="28" rx="3" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" />
+      <path d="M62 54 H68 Q72 54 72 60 Q72 66 68 66 H62" fill="none" stroke="var(--favo-ink)" stroke-width="2" />
+      <path d="M44 50 Q48 42 54 46 Q59 41 62 50 Z" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="1.6" />
+      <circle cx="53" cy="92" r="3" fill="var(--favo-amber)" />
+      <circle cx="65" cy="92" r="3" fill="var(--favo-amber)" />
+    </g>
+
+    <!-- Célula 6: Esportes / Jogos de tabuleiro -->
+    <g transform="translate(150, 210)">
+      <use href="#favo-hex" fill="var(--favo-leaf-soft)" stroke="var(--favo-leaf)" stroke-width="2.5" />
+      <rect x="42" y="46" width="36" height="36" rx="7" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2.2" />
+      <circle cx="52" cy="56" r="3" fill="var(--favo-ink)" />
+      <circle cx="68" cy="56" r="3" fill="var(--favo-ink)" />
+      <circle cx="60" cy="64" r="3" fill="var(--favo-amber)" />
+      <circle cx="52" cy="72" r="3" fill="var(--favo-ink)" />
+      <circle cx="68" cy="72" r="3" fill="var(--favo-ink)" />
+    </g>
+  </svg>
+) : (
+  <svg
+    viewBox="0 0 96 96"
+    width="64"
+    height="64"
+    role={isDecorative ? undefined : "img"}
+    aria-label={label}
+    aria-hidden={isDecorative ? "true" : undefined}
+  >
+    <polygon
+      points="48,4 88,26 88,70 48,92 8,70 8,26"
+      fill="var(--favo-amber-soft)"
+      stroke="var(--favo-amber)"
+      stroke-width="2.5"
+    />
+    {scene === "magic" && (
+      <g>
+        <rect x="30" y="30" width="18" height="28" rx="3" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" transform="rotate(-10 39 44)" />
+        <rect x="48" y="32" width="18" height="28" rx="3" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" transform="rotate(10 57 46)" />
+      </g>
+    )}
+    {scene === "board_games" && (
+      <g>
+        <rect x="30" y="30" width="36" height="36" rx="6" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" />
+        <circle cx="40" cy="40" r="3" fill="var(--favo-ink)" />
+        <circle cx="56" cy="40" r="3" fill="var(--favo-ink)" />
+        <circle cx="48" cy="48" r="3" fill="var(--favo-amber)" />
+        <circle cx="40" cy="56" r="3" fill="var(--favo-ink)" />
+        <circle cx="56" cy="56" r="3" fill="var(--favo-ink)" />
+      </g>
+    )}
+    {scene === "book_club" && (
+      <g>
+        <path d="M26 38 Q37 32 48 38 Q59 32 70 38 L70 60 Q59 54 48 60 Q37 54 26 60 Z" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" />
+        <line x1="48" y1="38" x2="48" y2="60" stroke="var(--favo-amber)" stroke-width="2" />
+      </g>
+    )}
+    {scene === "cinema" && (
+      <g>
+        <rect x="26" y="32" width="44" height="28" rx="4" fill="var(--favo-ink)" />
+        <polygon points="43,39 58,46 43,53" fill="var(--favo-honey-fill)" />
+      </g>
+    )}
+    {scene === "sports" && (
+      <g>
+        <circle cx="48" cy="48" r="18" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" />
+        <path d="M34 38 Q48 48 34 58 M62 38 Q48 48 62 58" fill="none" stroke="var(--favo-amber)" stroke-width="2.2" />
+      </g>
+    )}
+    {scene === "bars" && (
+      <g>
+        <rect x="34" y="34" width="22" height="30" rx="3" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2" />
+        <path d="M56 40 H62 Q66 40 66 47 Q66 54 62 54 H56" fill="none" stroke="var(--favo-ink)" stroke-width="2" />
+        <path d="M34 36 Q40 28 46 32 Q52 27 56 36 Z" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="1.8" />
+      </g>
+    )}
+  </svg>
+)}
