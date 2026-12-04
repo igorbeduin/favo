@@ -1,4 +1,9 @@
-import { type PlaceRecord, createPlaceSchema, redactPlaceForViewer } from "@favo/shared";
+import {
+  type PlaceRecord,
+  createPlaceNoteSchema,
+  createPlaceSchema,
+  redactPlaceForViewer,
+} from "@favo/shared";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { type AuthVariables, requireAuth } from "../auth/middleware.js";
@@ -16,6 +21,11 @@ interface PlaceDbRow {
   latitude: number;
   longitude: number;
   category: string;
+}
+
+interface FrequentPlaceRow extends PlaceDbRow {
+  visit_count: string;
+  last_visited_at: string;
 }
 
 function toPlaceRecord(row: PlaceDbRow): PlaceRecord {
@@ -61,6 +71,77 @@ export function createPlaceRoutes(
 
     const results = await mapProvider.searchPlaces({ query: q, latitude, longitude });
     return c.json({ results }, 200);
+  });
+
+  // Ranking geral de lugares mais frequentados pelo usuário (entre todos os seus grupos) (#9).
+  router.get("/v1/places/frequent", authGuard, async (c) => {
+    const me = c.get("user");
+    const res = await db.query<FrequentPlaceRow>(
+      `SELECT
+         p.id, p.name, p.privacy, p.owner_group_id, p.provider, p.provider_place_id,
+         p.formatted_address, p.latitude, p.longitude, p.category,
+         COUNT(DISTINCT m.id)::text AS visit_count,
+         MAX(m.starts_at)::text AS last_visited_at
+       FROM meetups m
+       JOIN group_members gm ON gm.group_id = m.group_id AND gm.user_id = $1 AND gm.status = 'active'
+       JOIN places p ON p.id = m.selected_place_id
+       WHERE m.status <> 'cancelled'
+       GROUP BY p.id
+       ORDER BY COUNT(DISTINCT m.id) DESC, MAX(m.starts_at) DESC
+       LIMIT 50`,
+      [me.id],
+    );
+
+    return c.json(
+      {
+        places: res.rows.map((row) => ({
+          visitCount: Number(row.visit_count),
+          lastVisitedAt: row.last_visited_at,
+          place: redactPlaceForViewer(toPlaceRecord(row), true),
+        })),
+      },
+      200,
+    );
+  });
+
+  // Ranking de lugares mais frequentados de um grupo específico (#9).
+  router.get("/v1/groups/:groupId/places/frequent", authGuard, async (c) => {
+    const me = c.get("user");
+    const groupId = c.req.param("groupId");
+    const member = await db.query(
+      "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 AND status = 'active'",
+      [groupId, me.id],
+    );
+    if (member.rowCount === 0) {
+      return c.json({ error: "forbidden" }, 403);
+    }
+
+    const res = await db.query<FrequentPlaceRow>(
+      `SELECT
+         p.id, p.name, p.privacy, p.owner_group_id, p.provider, p.provider_place_id,
+         p.formatted_address, p.latitude, p.longitude, p.category,
+         COUNT(m.id)::text AS visit_count,
+         MAX(m.starts_at)::text AS last_visited_at
+       FROM meetups m
+       JOIN places p ON p.id = m.selected_place_id
+       WHERE m.group_id = $1 AND m.status <> 'cancelled'
+       GROUP BY p.id
+       ORDER BY COUNT(m.id) DESC, MAX(m.starts_at) DESC
+       LIMIT 50`,
+      [groupId],
+    );
+
+    return c.json(
+      {
+        groupId,
+        places: res.rows.map((row) => ({
+          visitCount: Number(row.visit_count),
+          lastVisitedAt: row.last_visited_at,
+          place: redactPlaceForViewer(toPlaceRecord(row), true),
+        })),
+      },
+      200,
+    );
   });
 
   router.post("/v1/places", authGuard, async (c) => {
@@ -153,6 +234,125 @@ export function createPlaceRoutes(
     }
 
     return c.json(redactPlaceForViewer(toPlaceRecord(row), canSeePrivate), 200);
+  });
+
+  // Notas persistentes sobre um local (escopo de grupo + escopo pessoal privado) (#9).
+  router.post("/v1/places/:placeId/notes", authGuard, async (c) => {
+    const me = c.get("user");
+    const placeId = c.req.param("placeId");
+    const body = await c.req.json().catch(() => null);
+    const parsed = createPlaceNoteSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: "validation_error", details: parsed.error.flatten() }, 400);
+    }
+
+    const placeExists = await db.query("SELECT 1 FROM places WHERE id = $1", [placeId]);
+    if (placeExists.rowCount === 0) {
+      return c.json({ error: "place_not_found" }, 404);
+    }
+
+    if (parsed.data.scope === "group" && parsed.data.groupId) {
+      const member = await db.query<{ status: string }>(
+        `SELECT g.status
+         FROM group_members gm
+         JOIN groups g ON g.id = gm.group_id
+         WHERE gm.group_id = $1 AND gm.user_id = $2 AND gm.status = 'active'`,
+        [parsed.data.groupId, me.id],
+      );
+      if (member.rowCount === 0) {
+        return c.json({ error: "forbidden" }, 403);
+      }
+      if (member.rows[0]?.status !== "active") {
+        return c.json({ error: "group_archived_readonly" }, 409);
+      }
+    }
+
+    const inserted = await db.query<{ id: string; created_at: string }>(
+      `INSERT INTO place_notes (place_id, scope, group_id, author_user_id, sentiment, body)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, created_at`,
+      [
+        placeId,
+        parsed.data.scope,
+        parsed.data.groupId ?? null,
+        me.id,
+        parsed.data.sentiment ?? null,
+        parsed.data.body,
+      ],
+    );
+
+    return c.json(
+      {
+        id: inserted.rows[0]?.id,
+        placeId,
+        scope: parsed.data.scope,
+        groupId: parsed.data.groupId ?? null,
+        sentiment: parsed.data.sentiment ?? null,
+        body: parsed.data.body,
+        createdAt: inserted.rows[0]?.created_at,
+      },
+      201,
+    );
+  });
+
+  router.get("/v1/places/:placeId/notes", authGuard, async (c) => {
+    const me = c.get("user");
+    const placeId = c.req.param("placeId");
+    const groupId = c.req.query("groupId") ?? null;
+
+    if (groupId) {
+      const member = await db.query(
+        "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 AND status = 'active'",
+        [groupId, me.id],
+      );
+      if (member.rowCount === 0) {
+        return c.json({ error: "forbidden" }, 403);
+      }
+    }
+
+    const res = await db.query<{
+      id: string;
+      scope: "group" | "personal";
+      group_id: string | null;
+      author_user_id: string;
+      author_name: string;
+      sentiment: string | null;
+      body: string;
+      created_at: string;
+    }>(
+      `SELECT
+         pn.id, pn.scope, pn.group_id, pn.author_user_id,
+         u.display_name AS author_name, pn.sentiment, pn.body, pn.created_at
+       FROM place_notes pn
+       JOIN users u ON u.id = pn.author_user_id
+       WHERE pn.place_id = $1
+         AND (
+           (pn.scope = 'personal' AND pn.author_user_id = $2)
+           OR ($3::uuid IS NOT NULL AND pn.scope = 'group' AND pn.group_id = $3::uuid)
+         )
+       ORDER BY pn.created_at DESC`,
+      [placeId, me.id, groupId],
+    );
+
+    const personalNotes = res.rows
+      .filter((r) => r.scope === "personal")
+      .map((r) => ({
+        id: r.id,
+        sentiment: r.sentiment,
+        body: r.body,
+        createdAt: r.created_at,
+      }));
+    const groupNotes = res.rows
+      .filter((r) => r.scope === "group")
+      .map((r) => ({
+        id: r.id,
+        authorName: r.author_name,
+        sentiment: r.sentiment,
+        body: r.body,
+        createdAt: r.created_at,
+      }));
+
+    return c.json({ personalNotes, groupNotes }, 200);
   });
 
   return router;
