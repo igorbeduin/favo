@@ -1,11 +1,14 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import type { ApiConfig } from "./config.js";
+import { type MapProvider, createMapProvider } from "./maps/provider.js";
 import { RealtimeHub } from "./realtime/hub.js";
 import { createAuthRoutes } from "./routes/auth.js";
 import { createChatRoutes } from "./routes/chat.js";
 import { createFriendRoutes } from "./routes/friends.js";
 import { createGroupRoutes } from "./routes/groups.js";
+import { createMeetupRoutes } from "./routes/meetups.js";
+import { createPlaceRoutes } from "./routes/places.js";
 import { type StoragePresigner, createR2Presigner } from "./storage/r2.js";
 
 export interface AppDependencies {
@@ -13,6 +16,7 @@ export interface AppDependencies {
   config: ApiConfig;
   storage?: StoragePresigner;
   realtime?: RealtimeHub;
+  mapProvider?: MapProvider;
 }
 
 export function createApp({
@@ -20,6 +24,7 @@ export function createApp({
   config,
   storage = createR2Presigner(config),
   realtime = new RealtimeHub(),
+  mapProvider = createMapProvider(config),
 }: AppDependencies): Hono {
   const app = new Hono();
 
@@ -36,6 +41,8 @@ export function createApp({
   app.route("/", createFriendRoutes(db, config));
   app.route("/", createGroupRoutes(db, config));
   app.route("/", createChatRoutes(db, config, storage, realtime));
+  app.route("/", createPlaceRoutes(db, config, mapProvider));
+  app.route("/", createMeetupRoutes(db, config));
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
 
