@@ -1,20 +1,129 @@
 ---
 import { SITE_DICTIONARY } from "@favo/shared";
+import BeeIllustrations from "../components/BeeIllustrations.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
 
 const copy = SITE_DICTIONARY["pt-BR"];
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: copy.brandName,
+  applicationCategory: "SocialNetworkingApplication",
+  operatingSystem: "Web, iOS, Android",
+  inLanguage: "pt-BR",
+  description: copy.metaDescription,
+};
+
+function sceneForPreset(preset: string) {
+  if (preset === "magic") return "magic" as const;
+  if (preset === "board_games") return "board_games" as const;
+  if (preset === "book_club") return "book_club" as const;
+  if (preset === "cinema") return "cinema" as const;
+  if (preset === "sports" || preset === "esports") return "sports" as const;
+  return "bars" as const;
+}
 ---
-<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{copy.metaTitle}</title>
-    <meta name="description" content={copy.metaDescription} />
-  </head>
-  <body>
-    <main>
+<BaseLayout
+  locale="pt-BR"
+  title={copy.metaTitle}
+  description={copy.metaDescription}
+  canonicalPath="/"
+  alternatePtPath="/"
+  alternateEnPath="/en/"
+  jsonLd={jsonLd}
+>
+  <section class="container hero">
+    <div>
+      <span class="pill">Web · iOS nativo · Android nativo</span>
       <h1>{copy.heroTitle}</h1>
-      <p>{copy.heroBody}</p>
-    </main>
-  </body>
-</html>
+      <p class="hero-lead">{copy.heroBody}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#casos">{copy.heroPrimaryCta}</a>
+        <a class="btn btn-secondary" href="/curadoria">{copy.heroSecondaryCta}</a>
+      </div>
+    </div>
+    <div>
+      <BeeIllustrations
+        scene="hive-hero"
+        label="Colmeia hexagonal do Favo com células ilustrando Magic, clube do livro, cinema, mapa de votação, bar e jogos de tabuleiro"
+      />
+    </div>
+  </section>
+
+  <section class="section" id="como-funciona">
+    <div class="container">
+      <h2>{copy.pillarsHeading}</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Grupos abertos e fechados com chat contextual</h3>
+          <p>
+            Lista geral de amigos, grupos fechados ou abertos (com página pública opt-in), foto de
+            capa, envio de arquivos, múltiplas mensagens fixadas e conversas separadas por grupo e
+            por encontro.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Mapas, locais privados e votação multi-escolha</h3>
+          <p>
+            Proponha lugares conhecidos ou buscados no mapa, vote em mais de uma opção, abra rotas
+            diretas no Google Maps, Apple Maps ou Waze e mantenha o endereço de casas de amigos
+            restrito ao grupo.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Memória viva, módulos e mesclagem segura</h3>
+          <p>
+            Anote o que foi bom ou ruim em cada lugar, registre atas e notas (privadas ou do grupo),
+            ligue módulos sob medida por atividade e mescle dois grupos criando um novo favo sem
+            apagar os originais.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="casos">
+    <div class="container">
+      <h2>{copy.casesHeading}</h2>
+      <div class="grid-3">
+        {copy.useCases.map((uc) => (
+          <article class="card">
+            <BeeIllustrations scene={sceneForPreset(uc.preset)} />
+            <h3>{uc.title}</h3>
+            <p>{uc.summary}</p>
+            <a href={`/casos/${uc.slug}`}>Ver como funciona</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>{copy.platformsHeading}</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Web responsiva (TypeScript + Astro)</h3>
+          <p>
+            Desenhada de 320 px a telas largas com modo claro/escuro, acessibilidade WCAG AA+ e SEO
+            estruturado para páginas públicas e grupos abertos.
+          </p>
+        </article>
+        <article class="card">
+          <h3>iOS nativo (Swift + MapKit)</h3>
+          <p>
+            Cliente nativo integrado ao MapKit e notificações APNs, sincronizado pelo mesmo contrato
+            OpenAPI 3.1.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Android nativo (Kotlin + Google Maps)</h3>
+          <p>
+            Cliente nativo com Google Maps SDK e push via FCM, compartilhando o mesmo domínio e
+            atalhos de rota.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

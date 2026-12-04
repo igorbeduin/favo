@@ -1,0 +1,72 @@
+---
+import { SITE_DICTIONARY } from "@favo/shared";
+import BeeIllustrations from "../../components/BeeIllustrations.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const copy = SITE_DICTIONARY.en;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: copy.brandName,
+  applicationCategory: "SocialNetworkingApplication",
+  operatingSystem: "Web, iOS, Android",
+  inLanguage: "en",
+  description: copy.metaDescription,
+};
+---
+<BaseLayout
+  locale="en"
+  title={copy.metaTitle}
+  description={copy.metaDescription}
+  canonicalPath="/en/"
+  alternatePtPath="/"
+  alternateEnPath="/en/"
+  jsonLd={jsonLd}
+>
+  <section class="container hero">
+    <div>
+      <span class="pill">Responsive Web · Native iOS · Native Android</span>
+      <h1>{copy.heroTitle}</h1>
+      <p class="hero-lead">{copy.heroBody}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/curadoria">{copy.heroSecondaryCta}</a>
+        <a class="btn btn-secondary" href="/">Versão em Português</a>
+      </div>
+    </div>
+    <div>
+      <BeeIllustrations
+        scene="hive-hero"
+        label="Favo hexagonal hive showing group cells for Magic, book clubs, movies, map voting, bars and board games"
+      />
+    </div>
+  </section>
+
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <h2>{copy.pillarsHeading}</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Open and closed groups with meetup-scoped chat</h3>
+          <p>
+            Shared friends list, closed or open groups (with opt-in public SEO pages), cover photos,
+            file attachments, multiple pinned messages and per-meetup threads.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Maps, private home privacy and multi-choice voting</h3>
+          <p>
+            Propose known venues or map search results, vote for multiple options, launch Google
+            Maps, Apple Maps or Waze directly, and keep private home addresses restricted to members.
+          </p>
+        </article>
+        <article class="card">
+          <h3>Modular group tools and non-destructive merging</h3>
+          <p>
+            Enable activity modules (Magic decks, board games, book/movie ratings, sports scores)
+            and merge two groups into a new third group while preserving both originals read-only.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
