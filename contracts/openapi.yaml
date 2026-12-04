@@ -443,6 +443,214 @@ paths:
         "200":
           description: Presença registrada
 
+  /v1/meetups/{meetupId}/proposals:
+    get:
+      tags: [Meetups]
+      operationId: listPlaceProposals
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Lista propostas de local e apuração multi-escolha da votação
+      responses:
+        "200":
+          description: Propostas e resumo de votos
+    post:
+      tags: [Meetups]
+      operationId: proposePlace
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Propõe um local conhecido para votação do encontro
+      responses:
+        "201":
+          description: Proposta criada
+
+  /v1/meetups/{meetupId}/proposals/{proposalId}/vote:
+    post:
+      tags: [Meetups]
+      operationId: votePlaceProposal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Registra voto (multi-escolha) em uma proposta de local
+      responses:
+        "200":
+          description: Voto registrado
+    delete:
+      tags: [Meetups]
+      operationId: removePlaceVote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Remove voto de uma proposta de local
+      responses:
+        "204":
+          description: Voto removido
+
+  /v1/meetups/{meetupId}/voting/close:
+    post:
+      tags: [Meetups]
+      operationId: closeMeetupVoting
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Encerra votação (com desempate opcional pelo organizador) e define local do encontro
+      responses:
+        "200":
+          description: Local vencedor definido
+
+  /v1/places/frequent:
+    get:
+      tags: [Places]
+      operationId: listOverallFrequentPlaces
+      security:
+        - bearerAuth: []
+      summary: Lista lugares mais frequentados pelo usuário em todos os seus grupos
+      responses:
+        "200":
+          description: Ranking geral de locais
+
+  /v1/groups/{groupId}/places/frequent:
+    get:
+      tags: [Places]
+      operationId: listGroupFrequentPlaces
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Lista lugares mais frequentados de um grupo específico
+      responses:
+        "200":
+          description: Ranking de locais do grupo
+
+  /v1/places/{placeId}/notes:
+    get:
+      tags: [Places]
+      operationId: listPlaceNotes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: placeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: groupId
+          in: query
+          schema: { type: string, format: uuid }
+      summary: Lista notas pessoais privadas e notas do grupo sobre um local
+      responses:
+        "200":
+          description: Notas do local
+    post:
+      tags: [Places]
+      operationId: createPlaceNote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: placeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Cria nota persistente sobre um local (escopo de grupo ou pessoal privado)
+      responses:
+        "201":
+          description: Nota salva
+
+  /v1/meetups/{meetupId}/minutes:
+    put:
+      tags: [Meetups]
+      operationId: upsertSessionMinutes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Atualiza ata / notas gerais colaborativas da sessão
+      responses:
+        "200":
+          description: Ata salva
+
+  /v1/meetups/{meetupId}/notes:
+    put:
+      tags: [Meetups]
+      operationId: upsertSessionNote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Salva nota individual da sessão (visível ao grupo ou privada)
+      responses:
+        "200":
+          description: Nota individual salva
+
+  /v1/meetups/{meetupId}/session:
+    get:
+      tags: [Meetups]
+      operationId: getMeetupSession
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Retorna ata colaborativa, notas do grupo e nota privada do autor
+      responses:
+        "200":
+          description: Detalhes de ata e notas da sessão
+
+  /v1/groups/{groupId}/history:
+    get:
+      tags: [Groups]
+      operationId: listGroupSessionHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Painel consolidado de histórico de encontros, atas e notas de todas as sessões do grupo
+      responses:
+        "200":
+          description: Histórico consolidado do grupo
+
 components:
   securitySchemes:
     bearerAuth:

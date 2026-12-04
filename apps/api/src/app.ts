@@ -9,6 +9,8 @@ import { createFriendRoutes } from "./routes/friends.js";
 import { createGroupRoutes } from "./routes/groups.js";
 import { createMeetupRoutes } from "./routes/meetups.js";
 import { createPlaceRoutes } from "./routes/places.js";
+import { createSessionRoutes } from "./routes/sessions.js";
+import { createVotingRoutes } from "./routes/voting.js";
 import { type StoragePresigner, createR2Presigner } from "./storage/r2.js";
 
 export interface AppDependencies {
@@ -43,6 +45,8 @@ export function createApp({
   app.route("/", createChatRoutes(db, config, storage, realtime));
   app.route("/", createPlaceRoutes(db, config, mapProvider));
   app.route("/", createMeetupRoutes(db, config));
+  app.route("/", createVotingRoutes(db, config));
+  app.route("/", createSessionRoutes(db, config));
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
 

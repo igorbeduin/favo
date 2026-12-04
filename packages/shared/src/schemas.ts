@@ -174,3 +174,32 @@ export const addMemberSchema = z.object({
 export const updateCoverSchema = z.object({
   attachmentId: z.string().uuid(),
 });
+
+export const createProposalSchema = z.object({
+  placeId: z.string().uuid(),
+  note: z.string().trim().max(300).default(""),
+});
+
+export const closeVotingSchema = z.object({
+  tiebreakProposalId: z.string().uuid().nullable().optional(),
+});
+
+export const createPlaceNoteSchema = z
+  .object({
+    scope: z.enum(["group", "personal"]),
+    groupId: z.string().uuid().nullable().optional(),
+    sentiment: z.enum(["positive", "neutral", "warning", "avoid"]).nullable().optional(),
+    body: z.string().trim().min(1).max(2000),
+  })
+  .refine((data) => (data.scope === "group" ? Boolean(data.groupId) : !data.groupId), {
+    message: "Notas de grupo exigem groupId; notas pessoais não podem informar groupId",
+  });
+
+export const upsertMinutesSchema = z.object({
+  bodyMarkdown: z.string().max(20_000),
+});
+
+export const upsertSessionNoteSchema = z.object({
+  visibility: z.enum(["group", "private"]),
+  body: z.string().trim().min(1).max(5000),
+});
