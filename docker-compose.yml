@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: favo-postgres
+    environment:
+      POSTGRES_USER: favo
+      POSTGRES_PASSWORD: favo_dev_password
+      POSTGRES_DB: favo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - favo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U favo -d favo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: favo-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: favo_minio_key
+      MINIO_ROOT_PASSWORD: favo_minio_secret
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - favo_minio_data:/data
+
+volumes:
+  favo_pg_data:
+  favo_minio_data:

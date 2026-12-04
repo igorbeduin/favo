@@ -1,0 +1,547 @@
+openapi: 3.1.0
+info:
+  title: Favo API
+  version: 0.1.0
+  description: >-
+    Contrato HTTP canônico do Favo compartilhado entre Web (TypeScript),
+    iOS nativo (Swift) e Android nativo (Kotlin).
+servers:
+  - url: http://127.0.0.1:3333
+    description: Desenvolvimento local
+tags:
+  - name: Health
+  - name: Auth
+  - name: Friends
+  - name: Groups
+  - name: Chat
+  - name: Places
+  - name: Meetups
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Verifica saúde da API e conexão com o PostgreSQL
+      responses:
+        "200":
+          description: Serviço operacional
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: registerUser
+      summary: Cria uma nova conta e inicia sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Conta criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "409":
+          description: E-mail ou handle já em uso
+
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: loginUser
+      summary: Autentica usuário por e-mail e senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Sessão criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Credenciais inválidas
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutUser
+      security:
+        - bearerAuth: []
+      summary: Revoga a sessão atual
+      responses:
+        "204":
+          description: Sessão encerrada
+
+  /v1/me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      security:
+        - bearerAuth: []
+      summary: Retorna o perfil do usuário autenticado
+      responses:
+        "200":
+          description: Perfil atual
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      tags: [Auth]
+      operationId: updateMe
+      security:
+        - bearerAuth: []
+      summary: Atualiza nome, idioma (pt-BR/en) ou preferência de tema
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Perfil atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /v1/friends:
+    get:
+      tags: [Friends]
+      operationId: listFriends
+      security:
+        - bearerAuth: []
+      summary: Lista amigos aceitos e pedidos pendentes
+      responses:
+        "200":
+          description: Lista de amizades
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendListResponse"
+
+  /v1/friends/requests:
+    post:
+      tags: [Friends]
+      operationId: requestFriendship
+      security:
+        - bearerAuth: []
+      summary: Envia pedido de amizade por handle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetHandle]
+              properties:
+                targetHandle:
+                  type: string
+      responses:
+        "201":
+          description: Pedido criado
+
+  /v1/friends/requests/{friendshipId}/respond:
+    post:
+      tags: [Friends]
+      operationId: respondFriendship
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: friendshipId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [accept, decline, block]
+      responses:
+        "200":
+          description: Estado da amizade atualizado
+
+  /v1/friends/invites:
+    post:
+      tags: [Friends]
+      operationId: createFriendInvite
+      security:
+        - bearerAuth: []
+      summary: Gera código/link/QR de convite de amizade
+      responses:
+        "201":
+          description: Convite criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendInvite"
+
+  /v1/friends/invites/{code}/redeem:
+    post:
+      tags: [Friends]
+      operationId: redeemFriendInvite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Resgata um link/QR de convite criando amizade mútua imediata
+      responses:
+        "200":
+          description: Amizade estabelecida
+
+  /v1/public/groups/{slug}:
+    get:
+      tags: [Groups]
+      operationId: getPublicGroup
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Retorna metadados públicos de um grupo aberto com listagem opt-in (SEO)
+      responses:
+        "200":
+          description: Preview público seguro
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicGroupSummary"
+        "404":
+          description: Grupo inexistente ou não listado publicamente
+
+  /v1/groups:
+    get:
+      tags: [Groups]
+      operationId: listMyGroups
+      security:
+        - bearerAuth: []
+      summary: Lista os grupos (favos) do usuário autenticado
+      responses:
+        "200":
+          description: Lista de grupos
+    post:
+      tags: [Groups]
+      operationId: createGroup
+      security:
+        - bearerAuth: []
+      summary: Cria um grupo fechado ou aberto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupRequest"
+      responses:
+        "201":
+          description: Grupo criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+
+  /v1/groups/{groupId}/join:
+    post:
+      tags: [Groups]
+      operationId: joinOpenGroup
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Entra (ou solicita entrada) em um grupo aberto
+      responses:
+        "200":
+          description: Participação ativa ou pendente
+
+  /v1/groups/{groupId}/attachments/presign:
+    post:
+      tags: [Chat]
+      operationId: presignAttachmentUpload
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Emite URL assinada para upload de capa ou anexo no R2/S3
+      responses:
+        "201":
+          description: URL assinada gerada
+
+  /v1/groups/{groupId}/messages:
+    get:
+      tags: [Chat]
+      operationId: listGroupMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: meetupId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      summary: Lista mensagens do grupo ou de um encontro específico
+      responses:
+        "200":
+          description: Mensagens e mensagens fixadas
+    post:
+      tags: [Chat]
+      operationId: postGroupMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Envia mensagem (com ou sem anexo) para o grupo ou encontro
+      responses:
+        "201":
+          description: Mensagem enviada
+
+  /v1/groups/{groupId}/messages/{messageId}/pin:
+    post:
+      tags: [Chat]
+      operationId: pinMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Fixa uma mensagem no canal do grupo ou do encontro
+      responses:
+        "200":
+          description: Mensagem fixada
+    delete:
+      tags: [Chat]
+      operationId: unpinMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Remove a fixação da mensagem
+      responses:
+        "204":
+          description: Fixação removida
+
+  /v1/maps/search:
+    get:
+      tags: [Places]
+      operationId: searchMapPlaces
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: lat
+          in: query
+          schema: { type: number }
+        - name: lng
+          in: query
+          schema: { type: number }
+      summary: Busca locais públicos via camada abstrata de mapas (Google Places / stub)
+      responses:
+        "200":
+          description: Lista normalizada de locais
+
+  /v1/places:
+    post:
+      tags: [Places]
+      operationId: createPlace
+      security:
+        - bearerAuth: []
+      summary: Salva um local conhecido (público ou privado de um grupo)
+      responses:
+        "201":
+          description: Local salvo com deep links de navegação
+
+  /v1/groups/{groupId}/meetups:
+    get:
+      tags: [Meetups]
+      operationId: listGroupMeetups
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Lista encontros do grupo (respeitando privacidade de locais privados)
+      responses:
+        "200":
+          description: Lista de encontros
+    post:
+      tags: [Meetups]
+      operationId: createMeetup
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Cria um encontro no grupo (com local conhecido ou aberto para votação)
+      responses:
+        "201":
+          description: Encontro criado
+
+  /v1/meetups/{meetupId}/rsvp:
+    put:
+      tags: [Meetups]
+      operationId: upsertMeetupRsvp
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Confirma ou atualiza presença (going, maybe, not_going)
+      responses:
+        "200":
+          description: Presença registrada
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, database]
+      properties:
+        status: { type: string, enum: [ok] }
+        database: { type: string, enum: [ok, error] }
+    RegisterRequest:
+      type: object
+      required: [email, handle, displayName, password]
+      properties:
+        email: { type: string, format: email }
+        handle: { type: string, minLength: 3, maxLength: 30 }
+        displayName: { type: string, minLength: 2, maxLength: 80 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+        locale: { type: string, enum: [pt-BR, en] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/UserProfile" }
+    UserProfile:
+      type: object
+      required: [id, email, handle, displayName, locale, themePreference]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        handle: { type: string }
+        displayName: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        locale: { type: string, enum: [pt-BR, en] }
+        themePreference: { type: string, enum: [system, light, dark] }
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 2, maxLength: 80 }
+        locale: { type: string, enum: [pt-BR, en] }
+        themePreference: { type: string, enum: [system, light, dark] }
+    FriendListResponse:
+      type: object
+      required: [accepted, incomingPending, outgoingPending]
+      properties:
+        accepted: { type: array, items: { type: object } }
+        incomingPending: { type: array, items: { type: object } }
+        outgoingPending: { type: array, items: { type: object } }
+    FriendInvite:
+      type: object
+      required: [code, inviteUrl, expiresAt, maxUses]
+      properties:
+        code: { type: string }
+        inviteUrl: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+        maxUses: { type: integer }
+    CreateGroupRequest:
+      type: object
+      required: [name, visibility]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        visibility: { type: string, enum: [closed, open] }
+        openJoinMode: { type: string, enum: [instant, approval] }
+        isPublicListing: { type: boolean }
+        preset: { type: string }
+        enabledModules: { type: array, items: { type: string } }
+    Group:
+      type: object
+      required: [id, slug, name, visibility, isPublicListing, status, preset, enabledModules]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        visibility: { type: string, enum: [closed, open] }
+        openJoinMode: { type: string, enum: [instant, approval] }
+        isPublicListing: { type: boolean }
+        status: { type: string, enum: [active, archived_readonly] }
+        coverUrl: { type: ["string", "null"] }
+        preset: { type: string }
+        enabledModules: { type: array, items: { type: string } }
+    PublicGroupSummary:
+      type: object
+      required: [slug, name, description, preset, enabledModules]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        coverUrl: { type: ["string", "null"] }
+        preset: { type: string }
+        enabledModules: { type: array, items: { type: string } }
+        memberCount: { type: integer }
