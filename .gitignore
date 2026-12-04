@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.local
+.env.*.local
+*.log
+coverage/
+.DS_Store
+.swiftpm/
+.build/
+apps/android/.gradle/
+apps/android/build/
+apps/android/local.properties
+playwright-report/
+test-results/

@@ -1,0 +1,20 @@
+---
+import { SITE_DICTIONARY } from "@favo/shared";
+
+const copy = SITE_DICTIONARY["pt-BR"];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{copy.metaTitle}</title>
+    <meta name="description" content={copy.metaDescription} />
+  </head>
+  <body>
+    <main>
+      <h1>{copy.heroTitle}</h1>
+      <p>{copy.heroBody}</p>
+    </main>
+  </body>
+</html>

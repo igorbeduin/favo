@@ -1,0 +1,25 @@
+{
+  "name": "favo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/shared", "apps/api", "apps/web"],
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format .",
+    "typecheck": "npm run typecheck -w @favo/shared && npm run typecheck -w @favo/api && npm run typecheck -w @favo/web",
+    "test": "vitest run",
+    "test:int": "npm run test:int -w @favo/api",
+    "db:migrate": "npm run db:migrate -w @favo/api",
+    "build": "npm run build -w @favo/shared && npm run build -w @favo/api && npm run build -w @favo/web",
+    "dev:api": "npm run dev -w @favo/api",
+    "dev:web": "npm run dev -w @favo/web"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
