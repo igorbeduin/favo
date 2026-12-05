@@ -665,6 +665,135 @@ paths:
         "200":
           description: Histórico consolidado do grupo
 
+  /v1/modules/catalog:
+    get:
+      tags: [Groups]
+      operationId: getModulesCatalog
+      summary: Lista todos os módulos combináveis e presets disponíveis no Favo
+      responses:
+        "200":
+          description: Catálogo de módulos e presets
+
+  /v1/groups/{groupId}/modules:
+    patch:
+      tags: [Groups]
+      operationId: updateGroupModules
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Ativa ou desativa módulos (e opcionalmente atualiza preset) de um grupo
+      responses:
+        "200":
+          description: Módulos do grupo atualizados
+
+  /v1/meetups/{meetupId}/modules:
+    patch:
+      tags: [Meetups]
+      operationId: updateMeetupModules
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Define override de módulos para um encontro específico (ou null para herdar do grupo)
+      responses:
+        "200":
+          description: Módulos do encontro atualizados
+
+  /v1/meetups/{meetupId}/module-entries:
+    get:
+      tags: [Meetups]
+      operationId: listMeetupModuleEntries
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: moduleKey
+          in: query
+          required: false
+          schema: { type: string }
+      summary: Lista registros modulares de um encontro (partidas, avaliações, placares, checklists)
+      responses:
+        "200":
+          description: Lista de registros e módulos efetivos
+    post:
+      tags: [Meetups]
+      operationId: createMeetupModuleEntry
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Cria um registro validado de módulo ativo no encontro
+      responses:
+        "201":
+          description: Registro modular criado
+
+  /v1/meetups/{meetupId}/module-entries/{entryId}:
+    patch:
+      tags: [Meetups]
+      operationId: updateMeetupModuleEntry
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Atualiza payload validado de um registro modular existente
+      responses:
+        "200":
+          description: Registro modular atualizado
+    delete:
+      tags: [Meetups]
+      operationId: deleteMeetupModuleEntry
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Remove um registro modular do encontro
+      responses:
+        "200":
+          description: Registro removido
+
+  /v1/groups/{groupId}/stats:
+    get:
+      tags: [Groups]
+      operationId: getGroupConsolidatedStats
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Retorna estatísticas e placares consolidados entre todas as sessões do grupo
+      responses:
+        "200":
+          description: Estatísticas consolidadas do grupo
+
 components:
   securitySchemes:
     bearerAuth:

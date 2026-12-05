@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   GROUP_PRESETS,
+  MODULE_CATALOG,
   SITE_DICTIONARY,
   buildNavigationLinks,
+  consolidateGroupStats,
   createGroupSchema,
   createPlaceSchema,
   mergeEnabledModules,
   redactPlaceForViewer,
   resolveInitialModules,
+  resolveMeetupEffectiveModules,
   tallyPlaceVotes,
+  validateModulePayload,
 } from "../src/index.js";
 
 describe("maps & place privacy (ADR 002)", () => {
@@ -151,5 +155,55 @@ describe("group presets, schemas and module merging", () => {
   it("ships complete pt-BR and en i18n dictionaries", () => {
     expect(SITE_DICTIONARY["pt-BR"].useCases.length).toBeGreaterThanOrEqual(6);
     expect(SITE_DICTIONARY.en.brandName).toBe("Favo");
+  });
+
+  it("exposes full module catalog, resolves per-meetup overrides and consolidates cross-session stats (#13)", () => {
+    expect(Object.keys(MODULE_CATALOG)).toHaveLength(9);
+    expect(resolveMeetupEffectiveModules(["magic_matches", "winners_board"], null)).toEqual([
+      "magic_matches",
+      "winners_board",
+    ]);
+    expect(
+      resolveMeetupEffectiveModules(["magic_matches"], ["movie_ratings", "session_notes"]),
+    ).toEqual(["movie_ratings", "session_notes"]);
+
+    const invalid = validateModulePayload("magic_matches", { format: "commander", winnerName: "" });
+    expect(invalid.success).toBe(false);
+
+    const stats = consolidateGroupStats(
+      [
+        {
+          id: "e1",
+          meetupId: "m1",
+          moduleKey: "winners_board",
+          payload: { activity: "Catan", winnerName: "Igor", score: "10 pts" },
+          createdAt: "2026-12-05T00:00:00Z",
+        },
+        {
+          id: "e2",
+          meetupId: "m2",
+          moduleKey: "winners_board",
+          payload: { activity: "Truco", winnerName: "Igor" },
+          createdAt: "2026-12-05T01:00:00Z",
+        },
+        {
+          id: "e3",
+          meetupId: "m2",
+          moduleKey: "winners_board",
+          payload: { activity: "Catan", winnerName: "Gabi" },
+          createdAt: "2026-12-05T02:00:00Z",
+        },
+      ],
+      2,
+    );
+
+    expect(stats.totalSessions).toBe(2);
+    expect(stats.totalEntries).toBe(3);
+    expect(stats.winnersBoard[0]).toEqual({
+      name: "Igor",
+      wins: 2,
+      sources: ["Catan", "Truco"],
+    });
+    expect(stats.winnersBoard[1]?.name).toBe("Gabi");
   });
 });
