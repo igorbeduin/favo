@@ -11,6 +11,7 @@ import { createChatRoutes } from "./routes/chat.js";
 import { createFriendRoutes } from "./routes/friends.js";
 import { createGroupRoutes } from "./routes/groups.js";
 import { createMeetupRoutes } from "./routes/meetups.js";
+import { createMergeRoutes } from "./routes/merges.js";
 import { createModuleRoutes } from "./routes/modules.js";
 import { createPlaceRoutes } from "./routes/places.js";
 import { createSessionRoutes } from "./routes/sessions.js";
@@ -63,6 +64,7 @@ export function createApp({
   app.route("/", createAuthRoutes(db, config));
   app.route("/", createFriendRoutes(db, config));
   app.route("/", createGroupRoutes(db, config));
+  app.route("/", createMergeRoutes(db, config));
   app.route("/", createChatRoutes(db, config, storage, realtime));
   app.route("/", createPlaceRoutes(db, config, mapProvider));
   app.route("/", createMeetupRoutes(db, config));

@@ -814,6 +814,60 @@ paths:
         "200":
           description: Resultados normalizados do catálogo externo ou fallback manual
 
+  /v1/groups/merge-proposals:
+    get:
+      tags: [Groups]
+      operationId: listGroupMergeProposals
+      security:
+        - bearerAuth: []
+      summary: Lista propostas de mesclagem de grupos visíveis ao usuário
+      responses:
+        "200":
+          description: Lista de propostas de mesclagem
+    post:
+      tags: [Groups]
+      operationId: createGroupMergeProposal
+      security:
+        - bearerAuth: []
+      summary: Propõe (ou executa imediatamente se admin de ambos) mesclagem de dois grupos em um 3º grupo novo
+      responses:
+        "201":
+          description: Mesclagem executada atomicamente com criação do 3º grupo e arquivamento dos 2 originais
+        "202":
+          description: Proposta criada aguardando aprovação de um admin do grupo B
+
+  /v1/groups/merge-proposals/{proposalId}/respond:
+    post:
+      tags: [Groups]
+      operationId: respondGroupMergeProposal
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Aprova, rejeita ou cancela uma proposta pendente de mesclagem de grupos
+      responses:
+        "200":
+          description: Decisão registrada (na aprovação, 3º grupo criado e originais arquivados em só-leitura)
+
+  /v1/groups/{groupId}/lineage:
+    get:
+      tags: [Groups]
+      operationId: getGroupMergeLineage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      summary: Retorna linhagem de mesclagem (grupos de origem ou grupo sucessor para auditoria)
+      responses:
+        "200":
+          description: Linhagem de mesclagem do grupo
+
 components:
   securitySchemes:
     bearerAuth:

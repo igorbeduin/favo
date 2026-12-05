@@ -60,6 +60,21 @@ class FavoApiClient(
     @Serializable
     private data class HistoryWrapper(val sessions: List<GroupSessionHistoryItem>)
 
+    @Serializable
+    private data class ModulesCatalogWrapper(val modules: List<ModuleCatalogItem>)
+
+    @Serializable
+    private data class UpdateModulesPayload(val enabledModules: List<String>)
+
+    @Serializable
+    private data class UpdateModulesResponse(val enabledModules: List<String>)
+
+    @Serializable
+    private data class StatsWrapper(val stats: ConsolidatedStatsSummary)
+
+    @Serializable
+    private data class MergeProposalsWrapper(val proposals: List<MergeProposalItem>)
+
     fun login(email: String, password: String): AuthResponse {
         val res: AuthResponse = request("POST", "/v1/auth/login", json.encodeToString(LoginPayload(email, password)))
         bearerToken = res.token
@@ -79,4 +94,20 @@ class FavoApiClient(
     }
     fun listGroupHistory(groupId: String): List<GroupSessionHistoryItem> =
         request<HistoryWrapper>("GET", "/v1/groups/$groupId/history").sessions
+    fun fetchModulesCatalog(): List<ModuleCatalogItem> =
+        request<ModulesCatalogWrapper>("GET", "/v1/modules/catalog").modules
+    fun updateGroupModules(groupId: String, enabledModules: List<String>): List<String> =
+        request<UpdateModulesResponse>(
+            "PATCH",
+            "/v1/groups/$groupId/modules",
+            json.encodeToString(UpdateModulesPayload(enabledModules)),
+        ).enabledModules
+    fun fetchGroupStats(groupId: String): ConsolidatedStatsSummary =
+        request<StatsWrapper>("GET", "/v1/groups/$groupId/stats").stats
+    fun searchExternalCatalog(source: String, query: String): CatalogSearchResponse =
+        request("GET", "/v1/catalog/search?source=$source&q=${java.net.URLEncoder.encode(query, Charsets.UTF_8)}")
+    fun listMergeProposals(): List<MergeProposalItem> =
+        request<MergeProposalsWrapper>("GET", "/v1/groups/merge-proposals").proposals
+    fun fetchGroupLineage(groupId: String): GroupLineageResponse =
+        request("GET", "/v1/groups/$groupId/lineage")
 }

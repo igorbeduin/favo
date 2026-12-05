@@ -98,6 +98,44 @@ public actor FavoAPIClient {
         let res: Wrapper = try await send(method: "GET", path: "/v1/groups/\(groupId.uuidString.lowercased())/history")
         return res.sessions
     }
+
+    public func fetchModulesCatalog() async throws -> [ModuleCatalogItem] {
+        struct Wrapper: Decodable { let modules: [ModuleCatalogItem] }
+        let res: Wrapper = try await send(method: "GET", path: "/v1/modules/catalog")
+        return res.modules
+    }
+
+    public func updateGroupModules(groupId: UUID, enabledModules: [String]) async throws -> [String] {
+        struct Payload: Encodable { let enabledModules: [String] }
+        struct Response: Decodable { let enabledModules: [String] }
+        let res: Response = try await send(
+            method: "PATCH",
+            path: "/v1/groups/\(groupId.uuidString.lowercased())/modules",
+            body: Payload(enabledModules: enabledModules)
+        )
+        return res.enabledModules
+    }
+
+    public func fetchGroupStats(groupId: UUID) async throws -> ConsolidatedStatsSummary {
+        struct Wrapper: Decodable { let stats: ConsolidatedStatsSummary }
+        let res: Wrapper = try await send(method: "GET", path: "/v1/groups/\(groupId.uuidString.lowercased())/stats")
+        return res.stats
+    }
+
+    public func searchExternalCatalog(source: String, query: String) async throws -> CatalogSearchResponse {
+        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        return try await send(method: "GET", path: "/v1/catalog/search?source=\(source)&q=\(q)")
+    }
+
+    public func listMergeProposals() async throws -> [MergeProposalItem] {
+        struct Wrapper: Decodable { let proposals: [MergeProposalItem] }
+        let res: Wrapper = try await send(method: "GET", path: "/v1/groups/merge-proposals")
+        return res.proposals
+    }
+
+    public func fetchGroupLineage(groupId: UUID) async throws -> GroupLineageResponse {
+        try await send(method: "GET", path: "/v1/groups/\(groupId.uuidString.lowercased())/lineage")
+    }
 }
 
 private struct AnyEncodable: Encodable {

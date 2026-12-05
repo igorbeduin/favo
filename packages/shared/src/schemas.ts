@@ -203,3 +203,30 @@ export const upsertSessionNoteSchema = z.object({
   visibility: z.enum(["group", "private"]),
   body: z.string().trim().min(1).max(5000),
 });
+
+export const createGroupMergeProposalSchema = z
+  .object({
+    sourceGroupAId: z.string().uuid(),
+    sourceGroupBId: z.string().uuid(),
+    newName: z.string().trim().min(2).max(80),
+    newDescription: z.string().trim().max(500).default(""),
+    newVisibility: groupVisibilitySchema.default("closed"),
+    newOpenJoinMode: openJoinModeSchema.default("approval"),
+    newIsPublicListing: z.boolean().default(false),
+    newPreset: groupPresetSchema.default("custom"),
+    newEnabledModules: z.array(moduleKeySchema).min(1).max(20).optional(),
+    coverSource: z.enum(["none", "group_a", "group_b"]).default("none"),
+    executeImmediately: z.boolean().default(true),
+  })
+  .refine((data) => data.sourceGroupAId !== data.sourceGroupBId, {
+    message: "Não é possível mesclar um grupo com ele mesmo",
+    path: ["sourceGroupBId"],
+  })
+  .refine((data) => data.newVisibility === "open" || !data.newIsPublicListing, {
+    message: "Apenas grupos abertos podem ativar listagem pública para SEO",
+    path: ["newIsPublicListing"],
+  });
+
+export const respondGroupMergeProposalSchema = z.object({
+  action: z.enum(["approve", "reject", "cancel"]),
+});

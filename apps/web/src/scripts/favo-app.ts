@@ -1,4 +1,5 @@
-import type { GroupPreset } from "@favo/shared";
+import type { GroupPreset, ModuleKey } from "@favo/shared";
+import { ENTRY_MODULE_KEYS, MODULE_CATALOG } from "@favo/shared/modules";
 import {
   FavoApiError,
   FavoWebClient,
@@ -9,6 +10,14 @@ import {
   type UserProfile,
 } from "../lib/api-client.js";
 import { createBeeNicheSvg } from "../lib/bee-svg.js";
+import {
+  extractModulePayloadFromForm,
+  formatModuleEntrySummary,
+  getCatalogSourceForModule,
+  renderConsolidatedStats,
+  renderDynamicModuleFields,
+  renderGroupModulesCheckboxes,
+} from "../lib/v1-panels.js";
 
 const TOKEN_KEY = "favo_session_token";
 const DEFAULT_API_BASE = "http://127.0.0.1:3333";
@@ -86,6 +95,8 @@ export function initFavoApp(): void {
   const panelChat = byId<HTMLElement>("panel-chat");
   const panelSessions = byId<HTMLElement>("panel-sessions");
   const panelPlaces = byId<HTMLElement>("panel-places");
+  const panelModules = byId<HTMLElement>("panel-modules");
+  const lineageBanner = byId<HTMLDivElement>("group-lineage-banner");
 
   let groups: GroupSummary[] = [];
   let activeGroup: GroupSummary | null = null;
@@ -136,13 +147,14 @@ export function initFavoApp(): void {
     if (target === "frequent") void loadOverallFrequentPlaces();
   }
 
-  function switchGroupTab(target: "meetups" | "chat" | "sessions" | "places"): void {
+  function switchGroupTab(target: "meetups" | "chat" | "sessions" | "places" | "modules"): void {
     panelMeetups.hidden = target !== "meetups";
     panelChat.hidden = target !== "chat";
     panelSessions.hidden = target !== "sessions";
     panelPlaces.hidden = target !== "places";
+    panelModules.hidden = target !== "modules";
 
-    for (const key of ["meetups", "chat", "sessions", "places"] as const) {
+    for (const key of ["meetups", "chat", "sessions", "places", "modules"] as const) {
       byId<HTMLButtonElement>(`group-tab-${key}`).setAttribute(
         "aria-selected",
         String(key === target),
@@ -152,6 +164,7 @@ export function initFavoApp(): void {
     if (target === "chat") void loadChat();
     if (target === "sessions") void loadSessionsAndHistory();
     if (target === "places") void loadGroupPlaces();
+    if (target === "modules") void loadModulesAndStats();
   }
 
   function renderHive(): void {
@@ -207,10 +220,229 @@ export function initFavoApp(): void {
       if (!panelChat.hidden) void loadChat();
     });
 
-    await Promise.all([loadKnownPlacesForGroup(group.id), loadMeetups()]);
+    await Promise.all([
+      loadKnownPlacesForGroup(group.id),
+      loadMeetups(),
+      loadGroupLineage(group.id),
+    ]);
     if (!panelChat.hidden) await loadChat();
     if (!panelSessions.hidden) await loadSessionsAndHistory();
     if (!panelPlaces.hidden) await loadGroupPlaces();
+    if (!panelModules.hidden) await loadModulesAndStats();
+  }
+
+  async function loadGroupLineage(groupId: string): Promise<void> {
+    clear(lineageBanner);
+    lineageBanner.hidden = true;
+    try {
+      const lineage = await client.getGroupLineage(groupId);
+      if (lineage.mergedInto) {
+        lineageBanner.dataset.tone = "info";
+        lineageBanner.append(
+          makeEl(
+            "span",
+            "",
+            `Este favo foi arquivado em modo só-leitura após mesclagem em "${lineage.mergedInto.name}". `,
+          ),
+        );
+        const jumpBtn = makeEl("button", "mini-btn", "Abrir 3º grupo unificado");
+        jumpBtn.type = "button";
+        const targetId = lineage.mergedInto.id;
+        jumpBtn.addEventListener("click", () => {
+          const found = groups.find((g) => g.id === targetId);
+          if (found) void selectGroup(found);
+        });
+        lineageBanner.append(jumpBtn);
+        lineageBanner.hidden = false;
+      } else if (lineage.mergedFrom) {
+        lineageBanner.dataset.tone = "ok";
+        lineageBanner.textContent = `Favo unificado de "${lineage.mergedFrom.sourceGroupA.name}" + "${lineage.mergedFrom.sourceGroupB.name}" (histórico, locais e estatísticas preservados).`;
+        lineageBanner.hidden = false;
+      }
+    } catch {
+      // Silencioso caso o grupo ainda não tenha linhagem
+    }
+  }
+
+  function refreshMergeSelectors(): void {
+    const selA = byId<HTMLSelectElement>("merge-group-a");
+    const selB = byId<HTMLSelectElement>("merge-group-b");
+    const activeGroups = groups.filter((g) => g.status === "active");
+    for (const sel of [selA, selB]) {
+      clear(sel);
+      for (const g of activeGroups) {
+        const opt = makeEl("option", "", g.name);
+        opt.value = g.id;
+        sel.append(opt);
+      }
+    }
+    if (activeGroups.length >= 2 && activeGroups[1]) {
+      selB.value = activeGroups[1].id;
+    }
+  }
+
+  async function loadMergeProposals(): Promise<void> {
+    const ul = byId<HTMLUListElement>("merge-proposals-list");
+    clear(ul);
+    try {
+      const res = await client.listMergeProposals();
+      if (res.proposals.length === 0) {
+        ul.append(makeEl("li", "list-card", "Nenhuma proposta de mesclagem registrada."));
+        return;
+      }
+      for (const prop of res.proposals) {
+        const li = makeEl("li", "list-card");
+        li.append(
+          makeEl(
+            "strong",
+            "",
+            `${prop.sourceGroupAName} + ${prop.sourceGroupBName} → ${prop.newName} (${prop.status})`,
+          ),
+        );
+        if (prop.canApprove) {
+          const actions = makeEl("div", "inline-actions");
+          const approveBtn = makeEl("button", "mini-btn", "Aprovar mesclagem");
+          approveBtn.type = "button";
+          approveBtn.addEventListener("click", async () => {
+            try {
+              await client.respondMergeProposal(prop.id, "approve");
+              setStatus("Mesclagem aprovada e 3º grupo criado!", "ok");
+              const gRes = await client.listGroups();
+              groups = gRes.groups;
+              renderHive();
+              refreshMergeSelectors();
+              await loadMergeProposals();
+            } catch (err) {
+              handleError(err);
+            }
+          });
+          const rejectBtn = makeEl("button", "mini-btn", "Rejeitar");
+          rejectBtn.type = "button";
+          rejectBtn.addEventListener("click", async () => {
+            try {
+              await client.respondMergeProposal(prop.id, "reject");
+              setStatus("Proposta rejeitada.", "info");
+              await loadMergeProposals();
+            } catch (err) {
+              handleError(err);
+            }
+          });
+          actions.append(approveBtn, rejectBtn);
+          li.append(actions);
+        }
+        ul.append(li);
+      }
+    } catch {
+      // Sem propostas disponíveis
+    }
+  }
+
+  function refreshModuleEntrySelectors(): void {
+    if (!activeGroup) return;
+    const meetupSel = byId<HTMLSelectElement>("mod-meetup-select");
+    const modSel = byId<HTMLSelectElement>("mod-key-select");
+    const prevMeetup = meetupSel.value;
+    const prevMod = modSel.value;
+    clear(meetupSel);
+    for (const m of activeMeetups) {
+      const opt = makeEl("option", "", m.title);
+      opt.value = m.id;
+      meetupSel.append(opt);
+    }
+    if (prevMeetup && activeMeetups.some((m) => m.id === prevMeetup)) {
+      meetupSel.value = prevMeetup;
+    }
+
+    const enabledEntryModules = activeGroup.enabledModules.filter((k) =>
+      ENTRY_MODULE_KEYS.includes(k as (typeof ENTRY_MODULE_KEYS)[number]),
+    ) as ModuleKey[];
+    clear(modSel);
+    for (const key of enabledEntryModules) {
+      const opt = makeEl("option", "", MODULE_CATALOG[key]?.namePtBr ?? key);
+      opt.value = key;
+      modSel.append(opt);
+    }
+    if (prevMod && enabledEntryModules.includes(prevMod as ModuleKey)) {
+      modSel.value = prevMod;
+    }
+    syncDynamicModuleForm();
+  }
+
+  function syncDynamicModuleForm(): void {
+    const modSel = byId<HTMLSelectElement>("mod-key-select");
+    const fieldsEl = byId<HTMLDivElement>("mod-dynamic-fields");
+    const catalogBar = byId<HTMLDivElement>("mod-catalog-bar");
+    const catalogResults = byId<HTMLUListElement>("mod-catalog-results");
+    clear(catalogResults);
+    const key = modSel.value as ModuleKey | "";
+    if (!key) {
+      clear(fieldsEl);
+      catalogBar.hidden = true;
+      fieldsEl.append(
+        makeEl(
+          "small",
+          "",
+          "Ative pelo menos um módulo de registro acima (ex.: Magic, Cinema, Clube do livro) para registrar sessões.",
+        ),
+      );
+      return;
+    }
+    renderDynamicModuleFields(fieldsEl, key);
+    catalogBar.hidden = getCatalogSourceForModule(key) === null;
+  }
+
+  async function loadModulesAndStats(): Promise<void> {
+    if (!activeGroup) return;
+    renderGroupModulesCheckboxes(
+      byId<HTMLDivElement>("group-modules-checkboxes"),
+      activeGroup.enabledModules,
+    );
+    refreshModuleEntrySelectors();
+
+    const meetupId = byId<HTMLSelectElement>("mod-meetup-select").value;
+    const entriesUl = byId<HTMLUListElement>("module-entries-list");
+    clear(entriesUl);
+    if (meetupId) {
+      try {
+        const res = await client.listModuleEntries(meetupId);
+        if (res.entries.length === 0) {
+          entriesUl.append(
+            makeEl("li", "list-card", "Nenhum registro modular nesta sessão ainda."),
+          );
+        } else {
+          for (const entry of res.entries) {
+            const li = makeEl("li", "list-card");
+            const row = makeEl("div", "row-between");
+            row.append(makeEl("strong", "", formatModuleEntrySummary(entry)));
+            const delBtn = makeEl("button", "mini-btn", "Remover");
+            delBtn.type = "button";
+            delBtn.addEventListener("click", async () => {
+              try {
+                await client.deleteModuleEntry(meetupId, entry.id);
+                setStatus("Registro removido.", "info");
+                await loadModulesAndStats();
+              } catch (err) {
+                handleError(err);
+              }
+            });
+            row.append(delBtn);
+            li.append(row, makeEl("small", "", `Registrado por ${entry.authorName}`));
+            entriesUl.append(li);
+          }
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    } else {
+      entriesUl.append(makeEl("li", "list-card", "Crie um encontro para registrar módulos."));
+    }
+
+    try {
+      const statsRes = await client.getGroupStats(activeGroup.id);
+      renderConsolidatedStats(byId<HTMLDivElement>("group-stats-content"), statsRes.stats);
+    } catch (err) {
+      handleError(err);
+    }
   }
 
   async function loadKnownPlacesForGroup(groupId: string): Promise<void> {
@@ -713,6 +945,8 @@ export function initFavoApp(): void {
     const gRes = await client.listGroups();
     groups = gRes.groups;
     renderHive();
+    refreshMergeSelectors();
+    void loadMergeProposals();
     if (groups[0]) {
       await selectGroup(groups[0]);
     }
@@ -795,6 +1029,130 @@ export function initFavoApp(): void {
   byId<HTMLButtonElement>("group-tab-places").addEventListener("click", () =>
     switchGroupTab("places"),
   );
+  byId<HTMLButtonElement>("group-tab-modules").addEventListener("click", () =>
+    switchGroupTab("modules"),
+  );
+
+  // Merge two groups (#16)
+  byId<HTMLFormElement>("merge-groups-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const form = ev.currentTarget as HTMLFormElement;
+    const fd = new FormData(form);
+    try {
+      const res = await client.createMergeProposal({
+        sourceGroupAId: String(fd.get("sourceGroupAId") ?? ""),
+        sourceGroupBId: String(fd.get("sourceGroupBId") ?? ""),
+        newName: String(fd.get("newName") ?? ""),
+        newVisibility: "closed",
+        newPreset: String(fd.get("newPreset") ?? "custom") as GroupPreset,
+      });
+      form.reset();
+      if (res.status === "approved" && res.newGroup) {
+        setStatus(`3º grupo "${res.newGroup.name}" criado e originais arquivados!`, "ok");
+        const gRes = await client.listGroups();
+        groups = gRes.groups;
+        renderHive();
+        refreshMergeSelectors();
+        const created = groups.find((g) => g.id === res.newGroup?.id);
+        if (created) await selectGroup(created);
+      } else {
+        setStatus("Proposta enviada para aprovação de um admin do Grupo B!", "info");
+      }
+      await loadMergeProposals();
+    } catch (err) {
+      handleError(err);
+    }
+  });
+
+  // Update group modules (#13)
+  byId<HTMLFormElement>("group-modules-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!activeGroup) return;
+    const fd = new FormData(ev.currentTarget as HTMLFormElement);
+    const enabledModules = fd.getAll("enabledModules").map(String) as ModuleKey[];
+    if (enabledModules.length === 0) {
+      setStatus("Selecione ao menos um módulo ativo.", "error");
+      return;
+    }
+    try {
+      const updated = await client.updateGroupModules(activeGroup.id, { enabledModules });
+      activeGroup = { ...activeGroup, enabledModules: updated.enabledModules };
+      groups = groups.map((g) => (g.id === activeGroup?.id ? activeGroup : g));
+      groupMeta.textContent = `${activeGroup.visibility === "open" ? "Grupo aberto" : "Grupo fechado"} · Módulos: ${activeGroup.enabledModules.join(", ")}`;
+      setStatus("Módulos do favo atualizados!", "ok");
+      await loadModulesAndStats();
+    } catch (err) {
+      handleError(err);
+    }
+  });
+
+  byId<HTMLSelectElement>("mod-meetup-select").addEventListener("change", () => {
+    void loadModulesAndStats();
+  });
+  byId<HTMLSelectElement>("mod-key-select").addEventListener("change", () => {
+    syncDynamicModuleForm();
+  });
+
+  // External catalog autocomplete (#14, #15)
+  byId<HTMLButtonElement>("mod-catalog-search-btn").addEventListener("click", async () => {
+    const modKey = byId<HTMLSelectElement>("mod-key-select").value as ModuleKey;
+    const source = getCatalogSourceForModule(modKey);
+    const query = byId<HTMLInputElement>("mod-catalog-query").value.trim();
+    if (!source || query.length < 2) return;
+    try {
+      const res = await client.searchCatalog(source, query);
+      const ul = byId<HTMLUListElement>("mod-catalog-results");
+      clear(ul);
+      for (const item of res.items.slice(0, 5)) {
+        const li = makeEl("li", "list-card");
+        const row = makeEl("div", "row-between");
+        row.append(makeEl("strong", "", item.title));
+        const pickBtn = makeEl("button", "mini-btn", "Preencher");
+        pickBtn.type = "button";
+        pickBtn.addEventListener("click", () => {
+          const form = byId<HTMLFormElement>("module-entry-form");
+          const setVal = (name: string, val: string) => {
+            const input = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+            if (input) input.value = val;
+          };
+          if (modKey === "magic_matches") setVal("p1Deck", item.title);
+          if (modKey === "board_games") setVal("gameTitle", item.title);
+          if (modKey === "movie_ratings") {
+            setVal("movieTitle", item.title);
+            if (item.year) setVal("releaseYear", String(item.year));
+          }
+          if (modKey === "book_club") {
+            setVal("bookTitle", item.title);
+            if (item.subtitle) setVal("author", item.subtitle);
+          }
+          clear(ul);
+        });
+        row.append(pickBtn);
+        li.append(row);
+        if (item.subtitle) li.append(makeEl("small", "", item.subtitle));
+        ul.append(li);
+      }
+    } catch (err) {
+      handleError(err);
+    }
+  });
+
+  // Create module entry (#13, #14, #15)
+  byId<HTMLFormElement>("module-entry-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const meetupId = byId<HTMLSelectElement>("mod-meetup-select").value;
+    const moduleKey = byId<HTMLSelectElement>("mod-key-select").value as ModuleKey;
+    if (!meetupId || !moduleKey) return;
+    const form = ev.currentTarget as HTMLFormElement;
+    const payload = extractModulePayloadFromForm(moduleKey, new FormData(form));
+    try {
+      await client.createModuleEntry(meetupId, moduleKey, payload);
+      setStatus("Registro modular salvo na sessão!", "ok");
+      await loadModulesAndStats();
+    } catch (err) {
+      handleError(err);
+    }
+  });
 
   // Create group
   byId<HTMLFormElement>("create-group-form").addEventListener("submit", async (ev) => {
@@ -813,6 +1171,7 @@ export function initFavoApp(): void {
       });
       form.reset();
       groups = [created, ...groups];
+      refreshMergeSelectors();
       setStatus(`Favo "${created.name}" criado!`, "ok");
       await selectGroup(created);
     } catch (err) {

@@ -165,6 +165,8 @@ data class FrequentPlaceItem(
 @Serializable
 data class GroupSessionHistoryItem(
     val meetupId: String,
+    val originGroupId: String? = null,
+    val originGroupName: String? = null,
     val title: String,
     val startsAt: String,
     val status: String,
@@ -172,4 +174,85 @@ data class GroupSessionHistoryItem(
     val minutesMarkdown: String? = null,
     val groupNotesCount: Int,
     val hasMyPrivateNote: Boolean,
+)
+
+@Serializable
+data class ModuleCatalogItem(
+    val key: String,
+    val category: String,
+    val namePtBr: String,
+    val nameEn: String,
+    val descriptionPtBr: String,
+    val supportsEntries: Boolean,
+    val externalCatalog: String? = null,
+)
+
+@Serializable
+data class CatalogSearchItem(
+    val source: String,
+    val externalId: String,
+    val title: String,
+    val subtitle: String? = null,
+    val year: Int? = null,
+)
+
+@Serializable
+data class CatalogSearchResponse(
+    val source: String,
+    val query: String,
+    val mode: String,
+    val items: List<CatalogSearchItem>,
+)
+
+@Serializable
+data class WinnerStanding(
+    val name: String,
+    val wins: Int,
+    val sources: List<String>,
+)
+
+@Serializable
+data class ConsolidatedStatsSummary(
+    val totalSessions: Int,
+    val totalEntries: Int,
+    val entriesByModule: Map<String, Int> = emptyMap(),
+    val winnersBoard: List<WinnerStanding> = emptyList(),
+)
+
+@Serializable
+data class GroupRef(
+    val id: String,
+    val slug: String,
+    val name: String,
+)
+
+@Serializable
+data class GroupMergeSourceInfo(
+    val mergeId: String,
+    val mergedAt: String,
+    val sourceGroupA: GroupRef,
+    val sourceGroupB: GroupRef,
+    val approvedByAName: String,
+    val approvedByBName: String,
+)
+
+@Serializable
+data class GroupLineageResponse(
+    val groupId: String,
+    val ancestorGroupIds: List<String> = emptyList(),
+    val mergedFrom: GroupMergeSourceInfo? = null,
+    val mergedInto: GroupRef? = null,
+)
+
+@Serializable
+data class MergeProposalItem(
+    val id: String,
+    val sourceGroupAId: String,
+    val sourceGroupAName: String,
+    val sourceGroupBId: String,
+    val sourceGroupBName: String,
+    val newName: String,
+    val status: String,
+    val resultingGroupId: String? = null,
+    val canApprove: Boolean,
 )

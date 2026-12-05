@@ -126,11 +126,53 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
           </form>
         </details>
 
+        <details class="card">
+          <summary style="cursor: pointer; font-weight: 700;">Mesclar dois favos (cria 3º grupo e arquiva os originais em só leitura)</summary>
+          <form id="merge-groups-form" style="margin-top: 1rem;">
+            <div class="split-2">
+              <div class="field-group">
+                <label for="merge-group-a">Grupo A</label>
+                <select id="merge-group-a" name="sourceGroupAId" required></select>
+              </div>
+              <div class="field-group">
+                <label for="merge-group-b">Grupo B</label>
+                <select id="merge-group-b" name="sourceGroupBId" required></select>
+              </div>
+              <div class="field-group">
+                <label for="merge-new-name">Nome do novo 3º grupo</label>
+                <input id="merge-new-name" name="newName" type="text" required minlength="2" placeholder="Colmeia Unificada" />
+              </div>
+              <div class="field-group">
+                <label for="merge-new-preset">Preset visual inicial</label>
+                <select id="merge-new-preset" name="newPreset">
+                  <option value="custom">Personalizado</option>
+                  <option value="magic">Magic: The Gathering</option>
+                  <option value="board_games">Jogos de tabuleiro</option>
+                  <option value="book_club">Clube do livro</option>
+                  <option value="cinema">Cinema</option>
+                  <option value="sports">Esportes presenciais</option>
+                  <option value="esports">E-sports</option>
+                  <option value="bars">Bares</option>
+                  <option value="picnic">Piqueniques</option>
+                  <option value="birthday_event">Aniversários e eventos</option>
+                  <option value="meetings">Reuniões</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-secondary" type="submit">Mesclar / propor mesclagem</button>
+          </form>
+          <div style="margin-top: 1rem;">
+            <h3>Propostas de mesclagem</h3>
+            <ul id="merge-proposals-list" class="item-list"></ul>
+          </div>
+        </details>
+
         <!-- Sala interna do grupo selecionado -->
         <section id="group-workspace" class="workspace-panel" hidden>
           <div>
             <h2 id="active-group-title" style="margin-bottom: 0.25rem;"></h2>
             <p id="active-group-meta" style="margin: 0; color: var(--favo-ink-muted);"></p>
+            <div id="group-lineage-banner" class="status-banner" hidden style="margin-top: 0.75rem;"></div>
           </div>
 
           <div class="app-nav-tabs" role="tablist" aria-label="Abas do grupo">
@@ -138,6 +180,7 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
             <button id="group-tab-chat" class="tab-btn" type="button" role="tab" aria-selected="false">Chat & Fixados</button>
             <button id="group-tab-sessions" class="tab-btn" type="button" role="tab" aria-selected="false">Atas & Notas</button>
             <button id="group-tab-places" class="tab-btn" type="button" role="tab" aria-selected="false">Locais & Notas</button>
+            <button id="group-tab-modules" class="tab-btn" type="button" role="tab" aria-selected="false">Módulos & Estatísticas</button>
           </div>
 
           <!-- Aba 1: Encontros & Votação -->
@@ -280,6 +323,49 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
                 <button class="btn btn-primary" type="submit">Salvar nota do local</button>
               </form>
               <ul id="place-notes-list" class="item-list"></ul>
+            </div>
+          </div>
+
+          <!-- Aba 5: Módulos & Estatísticas (v1 #13, #14, #15) -->
+          <div id="panel-modules" hidden class="split-2">
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <form id="group-modules-form" class="card">
+                <h3>Módulos ativos neste favo</h3>
+                <div id="group-modules-checkboxes" style="display: grid; gap: 0.5rem; margin-bottom: 0.75rem;"></div>
+                <button class="btn btn-secondary" type="submit">Salvar módulos do grupo</button>
+              </form>
+
+              <form id="module-entry-form" class="card">
+                <h3>Registrar atividade na sessão</h3>
+                <div class="split-2">
+                  <div class="field-group">
+                    <label for="mod-meetup-select">Encontro</label>
+                    <select id="mod-meetup-select" required></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="mod-key-select">Módulo</label>
+                    <select id="mod-key-select" required></select>
+                  </div>
+                </div>
+                <div id="mod-catalog-bar" class="inline-actions" hidden style="margin-bottom: 0.75rem;">
+                  <input id="mod-catalog-query" type="search" placeholder="Autocomplete opcional (Scryfall / BGG / TMDB / Open Library)..." style="min-height: 40px; flex: 1; padding: 0.4rem 0.65rem;" />
+                  <button id="mod-catalog-search-btn" class="btn btn-secondary" type="button">Buscar catálogo</button>
+                </div>
+                <ul id="mod-catalog-results" class="item-list" style="margin-bottom: 0.75rem;"></ul>
+                <div id="mod-dynamic-fields" style="display: grid; gap: 0.65rem; margin-bottom: 0.75rem;"></div>
+                <button class="btn btn-primary" type="submit">Salvar registro</button>
+              </form>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <div>
+                <h3>Registros modulares da sessão</h3>
+                <ul id="module-entries-list" class="item-list"></ul>
+              </div>
+              <div id="group-stats-box" class="card">
+                <h3>Estatísticas consolidadas (todas as sessões)</h3>
+                <div id="group-stats-content"></div>
+              </div>
             </div>
           </div>
         </section>
