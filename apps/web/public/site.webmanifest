@@ -1,0 +1,17 @@
+{
+  "name": "Favo",
+  "short_name": "Favo",
+  "description": "Encontros entre grupos de amigos com mapas, votação de locais, atas, notas e módulos por atividade.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#FFFBF3",
+  "theme_color": "#F6C84C",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

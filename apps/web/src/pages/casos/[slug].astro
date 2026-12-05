@@ -1,5 +1,5 @@
 ---
-import { SITE_DICTIONARY, type UseCasePageCopy } from "@favo/shared";
+import { SITE_DICTIONARY, USE_CASE_SLUG_PAIRS, type UseCasePageCopy } from "@favo/shared";
 import BeeIllustrations from "../../components/BeeIllustrations.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
@@ -16,6 +16,7 @@ export interface Props {
 
 const { useCase } = Astro.props;
 const allCases = SITE_DICTIONARY["pt-BR"].useCases;
+const slugPair = USE_CASE_SLUG_PAIRS.find((p) => p.ptSlug === useCase.slug);
 const siteBase = Astro.site?.toString().replace(/\/$/, "") ?? "https://favo.igorbeduin.com";
 
 function sceneForPreset(preset: string) {
@@ -52,7 +53,9 @@ const jsonLd = {
   locale="pt-BR"
   title={`${useCase.title} — Favo`}
   description={useCase.metaDescription}
-  canonicalPath={`/casos/${useCase.slug}`}
+  canonicalPath={`/casos/${useCase.slug}/`}
+  alternatePtPath={`/casos/${useCase.slug}/`}
+  alternateEnPath={slugPair ? `/en/cases/${slugPair.enSlug}/` : undefined}
   jsonLd={jsonLd}
 >
   <article class="container hero">

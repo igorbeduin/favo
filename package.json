@@ -13,6 +13,7 @@
     "test:int": "npm run test:int -w @favo/api",
     "db:migrate": "npm run db:migrate -w @favo/api",
     "build": "npm run build -w @favo/shared && npm run build -w @favo/api && npm run build -w @favo/web",
+    "qa:web": "node scripts/qa-web-audit.mjs",
     "dev:api": "npm run dev -w @favo/api",
     "dev:web": "npm run dev -w @favo/web"
   },

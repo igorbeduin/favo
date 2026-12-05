@@ -5,7 +5,7 @@ public enum FavoAPIError: Error, Equatable {
     case invalidURL
 }
 
-/// Cliente HTTP nativo iOS (Swift concurrency + URLSession) com paridade v0 do contrato OpenAPI 3.1.
+/// Cliente HTTP nativo iOS (Swift concurrency + URLSession) com paridade v1/v2, cache HTTP e timeout estrito.
 public actor FavoAPIClient {
     private let baseURL: URL
     private let session: URLSession
@@ -13,7 +13,20 @@ public actor FavoAPIClient {
     private let decoder = JSONDecoder()
     private let encoder = JSONEncoder()
 
-    public init(baseURL: URL, session: URLSession = .shared) {
+    public static func makeDefaultSession() -> URLSession {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 30
+        config.waitsForConnectivity = true
+        config.urlCache = URLCache(
+            memoryCapacity: 10 * 1024 * 1024,
+            diskCapacity: 50 * 1024 * 1024,
+            diskPath: "favo_http_cache"
+        )
+        return URLSession(configuration: config)
+    }
+
+    public init(baseURL: URL, session: URLSession = FavoAPIClient.makeDefaultSession()) {
         self.baseURL = baseURL
         self.session = session
     }
@@ -33,6 +46,7 @@ public actor FavoAPIClient {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("gzip, deflate", forHTTPHeaderField: "Accept-Encoding")
         if let token = bearerToken {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

@@ -56,3 +56,6 @@ jobs:
 
       - name: Build workspaces
         run: npm run build
+
+      - name: Technical SEO, A11y & Performance Budget QA
+        run: npm run qa:web
