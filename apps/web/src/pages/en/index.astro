@@ -29,8 +29,8 @@ const jsonLd = {
       <h1>{copy.heroTitle}</h1>
       <p class="hero-lead">{copy.heroBody}</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="/curadoria">{copy.heroSecondaryCta}</a>
-        <a class="btn btn-secondary" href="/">Versão em Português</a>
+        <a class="btn btn-primary" href="/app">Open Favo app</a>
+        <a class="btn btn-secondary" href="/en/#cases">{copy.heroPrimaryCta}</a>
       </div>
     </div>
     <div>
@@ -66,6 +66,21 @@ const jsonLd = {
             and merge two groups into a new third group while preserving both originals read-only.
           </p>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="cases">
+    <div class="container">
+      <h2>{copy.casesHeading}</h2>
+      <div class="grid-3">
+        {copy.useCases.map((item) => (
+          <article class="card">
+            <h3>{item.title}</h3>
+            <p>{item.summary}</p>
+            <a href={`/en/cases/${item.slug}/`}>Explore this cell</a>
+          </article>
+        ))}
       </div>
     </div>
   </section>

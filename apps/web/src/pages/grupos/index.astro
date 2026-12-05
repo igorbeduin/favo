@@ -1,0 +1,101 @@
+---
+import { GROUP_PRESETS } from "@favo/shared/modules";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const siteBase = Astro.site?.toString().replace(/\/$/, "") ?? "https://favo.igorbeduin.com";
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL ?? "http://127.0.0.1:3333";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Grupos abertos no Favo",
+  description:
+    "Diretório público opt-in de grupos abertos (favos) de Magic, jogos de tabuleiro, clube do livro, cinema, esportes e bares.",
+  url: `${siteBase}/grupos/`,
+  inLanguage: "pt-BR",
+};
+
+const presetsCount = Object.keys(GROUP_PRESETS).length;
+---
+<BaseLayout
+  locale="pt-BR"
+  title="Grupos abertos (favos públicos) — Favo"
+  description="Descubra grupos abertos que ativaram listagem pública opt-in no Favo para jogatinas, clubes de leitura, cinema, esportes e encontros."
+  canonicalPath="/grupos/"
+  jsonLd={jsonLd}
+>
+  <section class="container hero">
+    <div>
+      <span class="pill">Diretório público opt-in · {presetsCount} presets</span>
+      <h1>Grupos abertos na colmeia</h1>
+      <p class="hero-lead">
+        Apenas grupos <strong>abertos</strong> cujos organizadores marcaram listagem pública
+        aparecem aqui. Grupos fechados e endereços privados de casas de amigos nunca são expostos.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/app">Criar ou entrar no app</a>
+        <a class="btn btn-secondary" href="/#casos">Ver casos de uso</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Privacidade por padrão</h2>
+      <ul>
+        <li>Grupos fechados nunca aparecem em buscas nem em sitemaps.</li>
+        <li>Grupos abertos escolhem entrada livre ou aprovação manual.</li>
+        <li>Locais privados (casa de amigo) continuam ocultos para visitantes.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>Favos abertos listados pela API</h2>
+      <div
+        id="public-groups-grid"
+        class="grid-3"
+        data-api-base={apiBase}
+        aria-live="polite"
+      >
+        <article class="card">
+          <h3>Pronto para receber grupos públicos</h3>
+          <p>
+            Quando a API do Favo estiver online com grupos abertos opt-in, eles aparecerão
+            automaticamente aqui sem precisar recarregar a página.
+          </p>
+          <a href="/app">Criar um grupo aberto no /app</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const grid = document.getElementById("public-groups-grid");
+      if (!grid) return;
+      const base = (grid.getAttribute("data-api-base") || "").replace(/\/$/, "");
+      if (!base) return;
+      fetch(`${base}/v1/public/groups`, { headers: { accept: "application/json" } })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !Array.isArray(data.groups) || data.groups.length === 0) return;
+          while (grid.firstChild) grid.removeChild(grid.firstChild);
+          for (const g of data.groups) {
+            const card = document.createElement("article");
+            card.className = "card";
+            const h3 = document.createElement("h3");
+            h3.textContent = String(g.name || "");
+            const p = document.createElement("p");
+            p.textContent = String(g.description || "Grupo aberto no Favo.");
+            const meta = document.createElement("small");
+            meta.textContent = `Preset: ${String(g.preset || "custom")} · ${Number(g.memberCount || 0)} membro(s)`;
+            const link = document.createElement("a");
+            link.href = "/app";
+            link.textContent = "Abrir no Favo";
+            card.append(h3, p, meta, document.createElement("br"), link);
+            grid.append(card);
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</BaseLayout>

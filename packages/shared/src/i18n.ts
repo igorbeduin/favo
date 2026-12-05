@@ -193,6 +193,100 @@ export const SITE_DICTIONARY: Record<Locale, SiteDictionary> = {
         ],
         beeCaption: "Hexagonal game table with cards and life counters",
       },
+      {
+        slug: "board-games",
+        preset: "board_games",
+        title: "Organize board game nights",
+        metaDescription:
+          "Plan board game nights, vote on the venue, log games played, scores, expansions and winners across sessions.",
+        headline: "Board game nights with scores, winners and venue memory",
+        summary:
+          "Track every game that hits the table, high scores, playtime and which café or living room actually fits heavy strategy boxes.",
+        highlights: [
+          "Session-by-session log of games played, expansions and playtime",
+          "Winners board and high-score tracking per game",
+          "Persistent venue notes (table space, lighting, snacks)",
+          "Per-meetup chat to coordinate who brings each box",
+        ],
+        beeCaption: "Hexagonal tabletop surrounded by tokens and dice",
+      },
+      {
+        slug: "book-club",
+        preset: "book_club",
+        title: "Run a book club with friends",
+        metaDescription:
+          "Schedule book club meetups, vote on cafés or bookstores, save meeting minutes and log book ratings and quotes.",
+        headline: "Book clubs with reading logs, quotes and meeting minutes",
+        summary:
+          "Vote on the monthly café, keep private or shared reading notes, and preserve ratings, favorite quotes and discussion prompts.",
+        highlights: [
+          "Structured book ratings, pages tracked and favorite quotes",
+          "Individual session notes (shared with the group or private)",
+          "Collaborative meeting minutes and pinned files",
+          "Ranking of the club's favorite cafés and bookstores",
+        ],
+        beeCaption: "Cozy reading cell with stacked books and a warm mug",
+      },
+      {
+        slug: "cinema",
+        preset: "cinema",
+        title: "Plan cinema outings and rate movies",
+        metaDescription:
+          "Vote on theaters with friends, pin showtimes in chat and build a shared movie rating diary across sessions.",
+        headline: "Movie nights with theater voting and a shared film diary",
+        summary:
+          "Decide fast on the theater and post-movie hangout with multi-choice voting, then save group ratings and spoiler-tagged reviews.",
+        highlights: [
+          "Multi-choice voting for theaters and after-movie venues",
+          "Multiple pinned messages for showtimes, seats and tickets",
+          "0–10 group movie ratings with spoiler warnings",
+          "Complete filmography watched together over time",
+        ],
+        beeCaption: "Cozy couch with cinema screen and popcorn",
+      },
+      {
+        slug: "sports-and-esports",
+        preset: "sports",
+        title: "Organize in-person sports and e-sports",
+        metaDescription:
+          "Coordinate pickup games, courts and e-sports lobbies with RSVPs, map navigation links, team scores and MVPs.",
+        headline: "In-person sports and e-sports with clear RSVPs and scores",
+        summary:
+          "Know who is actually showing up, jump straight into Google Maps, Apple Maps or Waze, and track team records, attendance and MVPs.",
+        highlights: [
+          "Clear RSVP states (going, maybe, not going)",
+          "One-tap route deep links to courts and parks",
+          "Team scoreboards, MVP leaderboard and attendance tracking",
+          "Venue notes for parking, lighting and court quality",
+        ],
+        beeCaption: "Court and arena cell ready for match day",
+      },
+      {
+        slug: "bars-picnics-and-events",
+        preset: "bars",
+        title: "Plan bars, picnics, birthdays and meetings",
+        metaDescription:
+          "Vote on the right bar, remember great drinks or places to avoid, and organize checklists for picnics and birthdays.",
+        headline: "Bars, picnics, birthdays and meetings with venue memory",
+        summary:
+          "Never forget which bar had that favorite drink or which spot disappointed last time. Coordinate shared checklists and cost splits cleanly.",
+        highlights: [
+          "Persistent group and personal notes on every venue",
+          "Overall and per-group ranking of most-visited places",
+          "Shared item checklists and per-person cost splits",
+          "Collaborative minutes and pinned files for meetings",
+        ],
+        beeCaption: "Shared hexagonal table with drinks and an open map",
+      },
     ],
   },
 };
+
+export const USE_CASE_SLUG_PAIRS: ReadonlyArray<{ ptSlug: string; enSlug: string }> = [
+  { ptSlug: "magic-the-gathering", enSlug: "magic-the-gathering" },
+  { ptSlug: "jogos-de-tabuleiro", enSlug: "board-games" },
+  { ptSlug: "clube-do-livro", enSlug: "book-club" },
+  { ptSlug: "cinema", enSlug: "cinema" },
+  { ptSlug: "esportes-e-esports", enSlug: "sports-and-esports" },
+  { ptSlug: "bares-piqueniques-e-eventos", enSlug: "bars-picnics-and-events" },
+];

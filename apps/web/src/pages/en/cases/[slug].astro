@@ -1,0 +1,98 @@
+---
+import { SITE_DICTIONARY, USE_CASE_SLUG_PAIRS, type UseCasePageCopy } from "@favo/shared";
+import BeeIllustrations from "../../../components/BeeIllustrations.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+  return SITE_DICTIONARY.en.useCases.map((useCase) => ({
+    params: { slug: useCase.slug },
+    props: { useCase },
+  }));
+}
+
+export interface Props {
+  useCase: UseCasePageCopy;
+}
+
+const { useCase } = Astro.props;
+const allCases = SITE_DICTIONARY.en.useCases;
+const slugPair = USE_CASE_SLUG_PAIRS.find((p) => p.enSlug === useCase.slug);
+const siteBase = Astro.site?.toString().replace(/\/$/, "") ?? "https://favo.igorbeduin.com";
+
+function sceneForPreset(preset: string) {
+  if (preset === "magic") return "magic" as const;
+  if (preset === "board_games") return "board_games" as const;
+  if (preset === "book_club") return "book_club" as const;
+  if (preset === "cinema") return "cinema" as const;
+  if (preset === "sports" || preset === "esports") return "sports" as const;
+  return "bars" as const;
+}
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: useCase.title,
+  description: useCase.metaDescription,
+  url: `${siteBase}/en/cases/${useCase.slug}/`,
+  inLanguage: "en",
+  breadcrumb: {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Favo", item: `${siteBase}/en/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: useCase.title,
+        item: `${siteBase}/en/cases/${useCase.slug}/`,
+      },
+    ],
+  },
+};
+---
+<BaseLayout
+  locale="en"
+  title={`${useCase.title} — Favo`}
+  description={useCase.metaDescription}
+  canonicalPath={`/en/cases/${useCase.slug}/`}
+  alternatePtPath={slugPair ? `/casos/${slugPair.ptSlug}/` : undefined}
+  alternateEnPath={`/en/cases/${useCase.slug}/`}
+  jsonLd={jsonLd}
+>
+  <article class="container hero">
+    <div>
+      <p><a href="/en/">Back to home</a></p>
+      <span class="pill">Use case · Preset {useCase.preset}</span>
+      <h1>{useCase.headline}</h1>
+      <p class="hero-lead">{useCase.summary}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/app">Open Favo app</a>
+      </div>
+    </div>
+    <div class="card">
+      <BeeIllustrations scene={sceneForPreset(useCase.preset)} label={useCase.beeCaption} />
+      <h2>Built for this cell</h2>
+      <ul>
+        {useCase.highlights.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </div>
+  </article>
+
+  <section class="section">
+    <div class="container">
+      <h2>More Favo use cases</h2>
+      <div class="grid-3">
+        {allCases
+          .filter((item) => item.slug !== useCase.slug)
+          .map((item) => (
+            <article class="card">
+              <h3>{item.title}</h3>
+              <p>{item.summary}</p>
+              <a href={`/en/cases/${item.slug}/`}>Read details</a>
+            </article>
+          ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

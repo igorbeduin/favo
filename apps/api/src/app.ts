@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import { type CatalogProvider, createCatalogProvider } from "./catalogs/provider.js";
@@ -41,6 +42,18 @@ export function createApp({
     "http://localhost:4321",
     "http://127.0.0.1:4321",
   ]);
+
+  app.use("*", compress());
+
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("X-Frame-Options", "DENY");
+    c.header("Referrer-Policy", "no-referrer");
+    if (!c.res.headers.has("Cache-Control")) {
+      c.header("Cache-Control", "no-store");
+    }
+  });
 
   app.use(
     "*",

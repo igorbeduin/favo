@@ -210,6 +210,15 @@ paths:
         "200":
           description: Amizade estabelecida
 
+  /v1/public/groups:
+    get:
+      tags: [Groups]
+      operationId: listPublicOpenGroups
+      summary: Lista grupos abertos ativos que ativaram listagem pública opt-in para SEO
+      responses:
+        "200":
+          description: Lista pública de grupos abertos
+
   /v1/public/groups/{slug}:
     get:
       tags: [Groups]

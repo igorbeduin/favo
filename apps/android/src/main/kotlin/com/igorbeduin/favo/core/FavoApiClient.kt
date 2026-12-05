@@ -7,13 +7,16 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.time.Duration
 
 /**
- * Cliente HTTP Kotlin (paridade v0 com `contracts/openapi.yaml`).
+ * Cliente HTTP Kotlin (paridade v1/v2 com `contracts/openapi.yaml`, timeouts e compressão).
  */
 class FavoApiClient(
     private val baseUrl: String,
-    private val httpClient: HttpClient = HttpClient.newHttpClient(),
+    private val httpClient: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(10))
+        .build(),
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     @Volatile
@@ -27,7 +30,9 @@ class FavoApiClient(
         val normalizedBase = baseUrl.trimEnd('/')
         val builder = HttpRequest.newBuilder()
             .uri(URI.create("$normalizedBase$path"))
+            .timeout(Duration.ofSeconds(15))
             .header("Accept", "application/json")
+            .header("Accept-Encoding", "gzip")
 
         bearerToken?.let { builder.header("Authorization", "Bearer $it") }
 

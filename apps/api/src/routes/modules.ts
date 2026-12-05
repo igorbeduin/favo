@@ -34,6 +34,7 @@ export function createModuleRoutes(
   const authGuard = requireAuth(db, config);
 
   router.get("/v1/modules/catalog", (c) => {
+    c.header("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
     return c.json(
       {
         modules: Object.values(MODULE_CATALOG),

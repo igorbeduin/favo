@@ -56,6 +56,52 @@ export function createGroupRoutes(db: Pool, config: ApiConfig): Hono<{ Variables
   const router = new Hono<{ Variables: AuthVariables }>();
   const authGuard = requireAuth(db, config);
 
+  // Diretório público opt-in para SEO (Invariante 3): só grupos abertos ativos com listagem pública.
+  router.get("/v1/public/groups", async (c) => {
+    const res = await db.query<{
+      slug: string;
+      name: string;
+      description: string;
+      cover_url: string | null;
+      preset: string;
+      enabled_modules: string[];
+      member_count: string;
+    }>(
+      `SELECT
+         g.slug,
+         g.name,
+         g.description,
+         g.cover_url,
+         g.preset,
+         g.enabled_modules,
+         COUNT(gm.user_id) FILTER (WHERE gm.status = 'active')::text AS member_count
+       FROM groups g
+       LEFT JOIN group_members gm ON gm.group_id = g.id
+       WHERE g.visibility = 'open'
+         AND g.is_public_listing = TRUE
+         AND g.status = 'active'
+       GROUP BY g.id
+       ORDER BY COUNT(gm.user_id) FILTER (WHERE gm.status = 'active') DESC, g.updated_at DESC
+       LIMIT 50`,
+    );
+
+    c.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return c.json(
+      {
+        groups: res.rows.map((row) => ({
+          slug: row.slug,
+          name: row.name,
+          description: row.description,
+          coverUrl: row.cover_url,
+          preset: row.preset,
+          enabledModules: row.enabled_modules,
+          memberCount: Number(row.member_count),
+        })),
+      },
+      200,
+    );
+  });
+
   // Rota pública opt-in para SEO (Invariante 3): só grupos abertos com is_public_listing = true.
   router.get("/v1/public/groups/:slug", async (c) => {
     const slug = c.req.param("slug");
@@ -92,6 +138,7 @@ export function createGroupRoutes(db: Pool, config: ApiConfig): Hono<{ Variables
       return c.json({ error: "not_found" }, 404);
     }
 
+    c.header("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     return c.json(
       {
         slug: row.slug,
