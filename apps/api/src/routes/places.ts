@@ -144,6 +144,35 @@ export function createPlaceRoutes(
     );
   });
 
+  // Lista locais conhecidos acessíveis ao usuário (públicos + privados dos seus grupos ativos).
+  router.get("/v1/places", authGuard, async (c) => {
+    const me = c.get("user");
+    const groupId = c.req.query("groupId") ?? null;
+    const res = await db.query<PlaceDbRow>(
+      `SELECT DISTINCT
+         p.id, p.name, p.privacy, p.owner_group_id, p.provider, p.provider_place_id,
+         p.formatted_address, p.latitude, p.longitude, p.category
+       FROM places p
+       LEFT JOIN group_members gm
+         ON gm.group_id = p.owner_group_id AND gm.user_id = $1 AND gm.status = 'active'
+       WHERE (
+         p.privacy = 'public'
+         OR (p.privacy = 'private' AND gm.user_id IS NOT NULL)
+       )
+       AND ($2::uuid IS NULL OR p.privacy = 'public' OR p.owner_group_id = $2::uuid)
+       ORDER BY p.name ASC
+       LIMIT 100`,
+      [me.id, groupId],
+    );
+
+    return c.json(
+      {
+        places: res.rows.map((row) => redactPlaceForViewer(toPlaceRecord(row), true)),
+      },
+      200,
+    );
+  });
+
   router.post("/v1/places", authGuard, async (c) => {
     const me = c.get("user");
     const body = await c.req.json().catch(() => null);

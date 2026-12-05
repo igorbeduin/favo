@@ -1,0 +1,325 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/app.css";
+
+const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
+---
+<BaseLayout
+  locale="pt-BR"
+  title="App — Favo"
+  description="Área autenticada do Favo (v0): colmeia interativa de grupos, amigos, votação de locais, mapas, chat em tempo real, atas e notas."
+  canonicalPath="/app"
+  noindex={true}
+>
+  <div class="container app-shell" id="favo-app-root" data-api-base={apiBase}>
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- Autenticação -->
+    <section id="auth-section">
+      <span class="pill">Favo v0 · Linha B (Colmeia Interativa)</span>
+      <h1>Entre na sua colmeia</h1>
+      <p class="hero-lead">
+        Conectado à API real (<code>{apiBase}</code>). Crie uma conta ou entre para montar seus
+        favos, marcar encontros, votar em locais e registrar atas.
+      </p>
+
+      <div class="auth-grid">
+        <form id="login-form" class="card">
+          <h2>Entrar</h2>
+          <div class="field-group">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" name="email" type="email" required autocomplete="email" />
+          </div>
+          <div class="field-group">
+            <label for="login-password">Senha</label>
+            <input id="login-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <button class="btn btn-primary" type="submit">Entrar</button>
+        </form>
+
+        <form id="register-form" class="card">
+          <h2>Criar conta</h2>
+          <div class="field-group">
+            <label for="reg-name">Nome de exibição</label>
+            <input id="reg-name" name="displayName" type="text" required minlength="2" autocomplete="name" />
+          </div>
+          <div class="field-group">
+            <label for="reg-handle">Handle (@apelido)</label>
+            <input id="reg-handle" name="handle" type="text" required minlength="3" placeholder="igor.beduin" />
+          </div>
+          <div class="field-group">
+            <label for="reg-email">E-mail</label>
+            <input id="reg-email" name="email" type="email" required autocomplete="email" />
+          </div>
+          <div class="field-group">
+            <label for="reg-password">Senha (mín. 8 caracteres)</label>
+            <input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" />
+          </div>
+          <button class="btn btn-secondary" type="submit">Criar conta</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Área logada -->
+    <div id="app-main" hidden>
+      <div class="app-topbar">
+        <div>
+          <strong id="user-label"></strong>
+        </div>
+        <div class="app-nav-tabs" role="tablist" aria-label="Áreas do Favo">
+          <button id="nav-tab-hive" class="tab-btn" type="button" role="tab" aria-selected="true">Colmeia</button>
+          <button id="nav-tab-friends" class="tab-btn" type="button" role="tab" aria-selected="false">Amigos</button>
+          <button id="nav-tab-frequent" class="tab-btn" type="button" role="tab" aria-selected="false">Lugares frequentes</button>
+          <button id="logout-btn" class="mini-btn" type="button">Sair</button>
+        </div>
+      </div>
+
+      <!-- Visão 1: Colmeia de Grupos (Linha B) -->
+      <section id="view-hive" class="app-shell" style="padding-block: 0;">
+        <div class="hive-field">
+          <div class="hive-field-head">
+            <div>
+              <h2>Seus favos</h2>
+              <p style="margin: 0;">Toque em um nicho hexagonal para abrir a sala do grupo.</p>
+            </div>
+          </div>
+          <div id="hive-grid" class="hive-grid"></div>
+        </div>
+
+        <details class="card">
+          <summary style="cursor: pointer; font-weight: 700;">Criar novo favo (grupo)</summary>
+          <form id="create-group-form" style="margin-top: 1rem;">
+            <div class="split-2">
+              <div class="field-group">
+                <label for="g-name">Nome do grupo</label>
+                <input id="g-name" name="name" type="text" required minlength="2" placeholder="Commander de Sexta" />
+              </div>
+              <div class="field-group">
+                <label for="g-preset">Atividade (abelhinha e módulos iniciais)</label>
+                <select id="g-preset" name="preset">
+                  <option value="magic">Magic: The Gathering</option>
+                  <option value="board_games">Jogos de tabuleiro</option>
+                  <option value="book_club">Clube do livro</option>
+                  <option value="cinema">Cinema</option>
+                  <option value="sports">Esportes presenciais</option>
+                  <option value="esports">E-sports</option>
+                  <option value="bars">Bares</option>
+                  <option value="picnic">Piqueniques</option>
+                  <option value="birthday_event">Aniversários e eventos</option>
+                  <option value="meetings">Reuniões</option>
+                  <option value="custom">Personalizado</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="g-vis">Visibilidade</label>
+                <select id="g-vis" name="visibility">
+                  <option value="closed">Fechado (só por convite)</option>
+                  <option value="open">Aberto (com página pública SEO)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="g-desc">Descrição curta</label>
+                <input id="g-desc" name="description" type="text" placeholder="Mesa semanal de amigos" />
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Criar favo</button>
+          </form>
+        </details>
+
+        <!-- Sala interna do grupo selecionado -->
+        <section id="group-workspace" class="workspace-panel" hidden>
+          <div>
+            <h2 id="active-group-title" style="margin-bottom: 0.25rem;"></h2>
+            <p id="active-group-meta" style="margin: 0; color: var(--favo-ink-muted);"></p>
+          </div>
+
+          <div class="app-nav-tabs" role="tablist" aria-label="Abas do grupo">
+            <button id="group-tab-meetups" class="tab-btn" type="button" role="tab" aria-selected="true">Encontros & Votação</button>
+            <button id="group-tab-chat" class="tab-btn" type="button" role="tab" aria-selected="false">Chat & Fixados</button>
+            <button id="group-tab-sessions" class="tab-btn" type="button" role="tab" aria-selected="false">Atas & Notas</button>
+            <button id="group-tab-places" class="tab-btn" type="button" role="tab" aria-selected="false">Locais & Notas</button>
+          </div>
+
+          <!-- Aba 1: Encontros & Votação -->
+          <div id="panel-meetups" class="split-2">
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <form id="create-meetup-form" class="card">
+                <h3>Marcar encontro</h3>
+                <div class="field-group">
+                  <label for="m-title">Título do encontro</label>
+                  <input id="m-title" name="title" type="text" required minlength="2" placeholder="Noite de Commander" />
+                </div>
+                <div class="field-group">
+                  <label for="m-date">Data e horário</label>
+                  <input id="m-date" name="startsAt" type="datetime-local" required />
+                </div>
+                <div class="field-group">
+                  <label for="meetup-place-select">Local (ou abrir votação)</label>
+                  <select id="meetup-place-select" name="selectedPlaceId"></select>
+                </div>
+                <button class="btn btn-primary" type="submit">Criar encontro</button>
+              </form>
+
+              <div class="card">
+                <h3>Buscar local no mapa</h3>
+                <form id="map-search-form" class="inline-actions" style="margin-bottom: 0.75rem;">
+                  <input id="map-search-input" type="search" placeholder="Ex.: Taverna, Café, Bar..." style="min-height: 44px; flex: 1; padding: 0.45rem 0.7rem;" />
+                  <button class="btn btn-secondary" type="submit">Buscar</button>
+                </form>
+                <ul id="map-search-results" class="item-list"></ul>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <div>
+                <h3>Encontros do grupo</h3>
+                <ul id="meetups-list" class="item-list"></ul>
+              </div>
+              <div id="voting-box" class="card"></div>
+            </div>
+          </div>
+
+          <!-- Aba 2: Chat & Fixados -->
+          <div id="panel-chat" hidden style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="field-group" style="max-width: 340px;">
+              <label for="chat-meetup-filter">Contexto da conversa</label>
+              <select id="chat-meetup-filter"></select>
+            </div>
+            <div>
+              <h3>Mensagens fixadas</h3>
+              <ul id="pinned-messages-list" class="item-list"></ul>
+            </div>
+            <div>
+              <h3>Mensagens</h3>
+              <ul id="chat-messages-list" class="item-list"></ul>
+            </div>
+            <form id="chat-form" class="inline-actions">
+              <input id="chat-input" type="text" placeholder="Escreva uma mensagem..." style="min-height: 44px; flex: 1; padding: 0.5rem 0.75rem;" />
+              <button class="btn btn-primary" type="submit">Enviar</button>
+            </form>
+          </div>
+
+          <!-- Aba 3: Atas & Notas -->
+          <div id="panel-sessions" hidden class="split-2">
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <div class="field-group">
+                <label for="session-meetup-select">Sessão</label>
+                <select id="session-meetup-select"></select>
+              </div>
+              <form id="minutes-form" class="card">
+                <h3>Ata / Notas gerais da sessão</h3>
+                <div class="field-group">
+                  <label for="minutes-input">Markdown colaborativo</label>
+                  <textarea id="minutes-input" placeholder="Registre decisões, destaques, decks ou livros discutidos..."></textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">Salvar ata</button>
+              </form>
+              <form id="session-note-form" class="card">
+                <h3>Nota individual da sessão</h3>
+                <div class="field-group">
+                  <label for="sn-vis">Visibilidade</label>
+                  <select id="sn-vis" name="visibility">
+                    <option value="group">Visível para o grupo</option>
+                    <option value="private">Privada (só para mim)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label for="sn-body">Nota</label>
+                  <textarea id="sn-body" name="body" required placeholder="Sua impressão pessoal do encontro..."></textarea>
+                </div>
+                <button class="btn btn-secondary" type="submit">Salvar nota</button>
+              </form>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <div>
+                <h3>Notas desta sessão</h3>
+                <ul id="session-notes-list" class="item-list"></ul>
+              </div>
+              <div>
+                <h3>Histórico consolidado de todas as sessões</h3>
+                <ul id="group-history-list" class="item-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aba 4: Locais & Notas -->
+          <div id="panel-places" hidden class="split-2">
+            <div>
+              <h3>Lugares mais frequentados do grupo</h3>
+              <ul id="group-frequent-list" class="item-list"></ul>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <form id="place-note-form" class="card">
+                <h3>Notas sobre um local</h3>
+                <div class="field-group">
+                  <label for="place-note-select">Local conhecido</label>
+                  <select id="place-note-select"></select>
+                </div>
+                <div class="split-2">
+                  <div class="field-group">
+                    <label for="pn-scope">Escopo</label>
+                    <select id="pn-scope" name="scope">
+                      <option value="group">Grupo</option>
+                      <option value="personal">Pessoal privado</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="pn-sent">Avaliação rápida</label>
+                    <select id="pn-sent" name="sentiment">
+                      <option value="positive">Positivo</option>
+                      <option value="neutral">Neutro</option>
+                      <option value="warning">Atenção</option>
+                      <option value="avoid">Evitar (lugar ruim)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="pn-body">Anotação</label>
+                  <textarea id="pn-body" name="body" required placeholder="Ex.: Aqui é onde tem o drink tal / som muito alto..."></textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">Salvar nota do local</button>
+              </form>
+              <ul id="place-notes-list" class="item-list"></ul>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Visão 2: Amigos -->
+      <section id="view-friends" class="workspace-panel" hidden>
+        <h2>Lista geral de amigos</h2>
+        <div class="split-2">
+          <form id="friend-request-form" class="card">
+            <h3>Adicionar por handle</h3>
+            <div class="field-group">
+              <label for="friend-handle-input">Handle do amigo</label>
+              <input id="friend-handle-input" type="text" required placeholder="maria.silva" />
+            </div>
+            <button class="btn btn-primary" type="submit">Enviar pedido</button>
+          </form>
+
+          <div class="card">
+            <h3>Convite por link / código</h3>
+            <button id="create-invite-btn" class="btn btn-secondary" type="button">Gerar código de convite</button>
+            <p id="invite-output" style="font-size: 0.88rem; word-break: break-all;"></p>
+            <form id="redeem-invite-form" class="inline-actions">
+              <input id="invite-code-input" type="text" required placeholder="Colar código recebido" style="min-height: 44px; flex: 1; padding: 0.45rem 0.7rem;" />
+              <button class="btn btn-primary" type="submit">Resgatar</button>
+            </form>
+          </div>
+        </div>
+        <ul id="friends-list" class="item-list"></ul>
+      </section>
+
+      <!-- Visão 3: Lugares mais frequentados (geral) -->
+      <section id="view-frequent" class="workspace-panel" hidden>
+        <h2>Seus lugares mais frequentados (todos os grupos)</h2>
+        <ul id="overall-frequent-list" class="item-list"></ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    import "../scripts/favo-app.ts";
+  </script>
+</BaseLayout>

@@ -3,6 +3,7 @@
   --favo-bg: #faf8f4;
   --favo-surface: #ffffff;
   --favo-surface-alt: #f2ede2;
+  --favo-hive-field: #f8e8c2;
   --favo-ink: #1c1814;
   --favo-ink-muted: #554d43;
   --favo-amber: #a85c06;
@@ -26,6 +27,7 @@
     --favo-bg: #141210;
     --favo-surface: #1e1b18;
     --favo-surface-alt: #28241f;
+    --favo-hive-field: #241c10;
     --favo-ink: #f5f1e8;
     --favo-ink-muted: #bfb6a8;
     --favo-amber: #f0b443;
@@ -43,6 +45,7 @@
   --favo-bg: #141210;
   --favo-surface: #1e1b18;
   --favo-surface-alt: #28241f;
+  --favo-hive-field: #241c10;
   --favo-ink: #f5f1e8;
   --favo-ink-muted: #bfb6a8;
   --favo-amber: #f0b443;

@@ -81,6 +81,7 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
         <nav class="nav-links" aria-label={locale === "pt-BR" ? "Navegação principal" : "Main navigation"}>
           <a href={locale === "pt-BR" ? "/#casos" : "/en/#cases"}>{copy.navCases}</a>
           <a href={locale === "pt-BR" ? "/#como-funciona" : "/en/#how-it-works"}>{copy.navHowItWorks}</a>
+          <a href="/app">{locale === "pt-BR" ? "Abrir app" : "Open app"}</a>
           <a href="/curadoria">{copy.navCuration}</a>
           {locale === "pt-BR" ? (
             <a href="/en/" lang="en" hreflang="en">EN</a>

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import type { ApiConfig } from "./config.js";
 import { type MapProvider, createMapProvider } from "./maps/provider.js";
@@ -29,6 +30,21 @@ export function createApp({
   mapProvider = createMapProvider(config),
 }: AppDependencies): Hono {
   const app = new Hono();
+  const allowedOrigins = new Set([
+    config.publicWebUrl.replace(/\/$/, ""),
+    "http://localhost:4321",
+    "http://127.0.0.1:4321",
+  ]);
+
+  app.use(
+    "*",
+    cors({
+      origin: (origin) => (origin && allowedOrigins.has(origin) ? origin : ""),
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowHeaders: ["Authorization", "Content-Type"],
+      maxAge: 600,
+    }),
+  );
 
   app.get("/health", async (c) => {
     try {

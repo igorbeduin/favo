@@ -172,5 +172,20 @@ describe("map search, private place redaction and meetups (#6)", () => {
     expect(listed.meetups[0]?.rsvpCounts).toEqual({ going: 1, maybe: 1, notGoing: 0 });
     expect(listed.meetups[0]?.myRsvp).toBe("maybe");
     expect(listed.meetups[0]?.place.navigation.googleMaps).toContain("-15.774500,-47.881200");
+
+    // GET /v1/places lists private place for member, hides it from stranger
+    const memberPlaces = (await (
+      await app.request(`/v1/places?groupId=${group.id}`, {
+        headers: { authorization: `Bearer ${friend.token}` },
+      })
+    ).json()) as { places: Array<{ id: string }> };
+    expect(memberPlaces.places.some((p) => p.id === home.id)).toBe(true);
+
+    const strangerPlaces = (await (
+      await app.request("/v1/places", {
+        headers: { authorization: `Bearer ${stranger.token}` },
+      })
+    ).json()) as { places: Array<{ id: string }> };
+    expect(strangerPlaces.places.some((p) => p.id === home.id)).toBe(false);
   });
 });
