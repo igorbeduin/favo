@@ -25,9 +25,17 @@ npm run lint && npm run typecheck && npm test && npm run test:int && npm run bui
 
 ## Roadmap de entregas
 
-- **MVP (`#1`):** base técnica, direção visual, amigos, grupos abertos/fechados, chat/arquivos/fixados e encontros com mapas.
-- **v0 (`#7`):** proposta e votação de locais, ranking de lugares mais frequentados com notas, histórico/atas/notas de sessão e paridade Web + iOS/Android.
-- **v1 (`#12`):** módulos combináveis por caso de uso (com autocomplete opcional Scryfall/BGG/TMDB/Open Library) e mesclagem criando 3º grupo (originais arquivados em modo só-leitura).
-- **v2 (`#17`):** performance máxima, SEO técnico, distribuição nas lojas e estudo de caso real em `igorbeduin.com`.
+- **MVP (`#1` — concluído):** base técnica, direção visual (Linha B), amigos, grupos abertos/fechados, chat/arquivos/fixados e encontros com mapas.
+- **v0 (`#7` — concluído):** proposta e votação multi-escolha de locais, ranking de lugares mais frequentados com notas, histórico/atas/notas de sessão e paridade Web + iOS/Android.
+- **v1 (`#12` — concluído):** módulos combináveis por caso de uso (com autocomplete opcional Scryfall/BGG/TMDB/Open Library) e mesclagem criando 3º grupo com linhagem recursiva (originais arquivados em `archived_readonly`).
+- **v2 (`#17` — `#18` concluída, `#19` preparada):** SEO técnico bilíngue, compressão/cache, gate `npm run qa:web` no CI, auditoria Chromium 30/30, artefatos de produção (`Dockerfile`, `fly.toml`, `railway.json`) e rascunho de estudo de caso.
+
+## Documentação e operação
+
+- **Arquitetura (ADRs 001–004):** [docs/architecture/](./docs/architecture/)
+- **Sistema visual:** [DESIGN.md](./DESIGN.md)
+- **Relatório de QA (SEO, performance, acessibilidade):** [docs/qa/v2-performance-seo-a11y.md](./docs/qa/v2-performance-seo-a11y.md)
+- **Guias de deploy:** [Web & API (Cloudflare/Fly/Railway)](./docs/deploy/producao-web-api.md) · [Lojas iOS & Android](./docs/deploy/lojas-ios-android.md)
+- **Estudo de caso (portfólio):** [docs/portfolio/estudo-de-caso-igorbeduin.md](./docs/portfolio/estudo-de-caso-igorbeduin.md)
 
 Acompanhamento ao vivo no grafo da [trama](https://trama.beduinigor.workers.dev/r/igorbeduin/favo/grafo).

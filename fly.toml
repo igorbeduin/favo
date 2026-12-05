@@ -1,0 +1,35 @@
+# Configuração pronta para deploy da API do Favo no Fly.io (região São Paulo — gru).
+# Ajuste `app` para o slug desejado antes de rodar `fly deploy`.
+app = "favo-api"
+primary_region = "gru"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  release_command = "node apps/api/dist/db/migrate.js"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3333"
+  CATALOG_PROVIDER = "live"
+
+[http_service]
+  internal_port = 3333
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
