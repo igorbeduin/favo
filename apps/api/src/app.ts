@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
+import { type CatalogProvider, createCatalogProvider } from "./catalogs/provider.js";
 import type { ApiConfig } from "./config.js";
 import { type MapProvider, createMapProvider } from "./maps/provider.js";
 import { RealtimeHub } from "./realtime/hub.js";
 import { createAuthRoutes } from "./routes/auth.js";
+import { createCatalogRoutes } from "./routes/catalog.js";
 import { createChatRoutes } from "./routes/chat.js";
 import { createFriendRoutes } from "./routes/friends.js";
 import { createGroupRoutes } from "./routes/groups.js";
@@ -21,6 +23,7 @@ export interface AppDependencies {
   storage?: StoragePresigner;
   realtime?: RealtimeHub;
   mapProvider?: MapProvider;
+  catalogProvider?: CatalogProvider;
 }
 
 export function createApp({
@@ -29,6 +32,7 @@ export function createApp({
   storage = createR2Presigner(config),
   realtime = new RealtimeHub(),
   mapProvider = createMapProvider(config),
+  catalogProvider = createCatalogProvider(config),
 }: AppDependencies): Hono {
   const app = new Hono();
   const allowedOrigins = new Set([
@@ -65,6 +69,7 @@ export function createApp({
   app.route("/", createVotingRoutes(db, config));
   app.route("/", createSessionRoutes(db, config));
   app.route("/", createModuleRoutes(db, config));
+  app.route("/", createCatalogRoutes(db, config, catalogProvider));
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
 

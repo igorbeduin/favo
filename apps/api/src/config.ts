@@ -10,6 +10,8 @@ export interface ApiConfig {
   s3SecretAccessKey: string;
   s3PublicBaseUrl: string;
   googlePlacesApiKey: string | null;
+  catalogProvider: "stub" | "live";
+  tmdbApiKey: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
@@ -28,5 +30,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     s3SecretAccessKey: env.S3_SECRET_ACCESS_KEY ?? "favo_minio_secret",
     s3PublicBaseUrl: env.S3_PUBLIC_BASE_URL ?? "http://127.0.0.1:9000/favo-media",
     googlePlacesApiKey: env.GOOGLE_PLACES_API_KEY?.trim() || null,
+    catalogProvider: env.CATALOG_PROVIDER === "live" ? "live" : "stub",
+    tmdbApiKey: env.TMDB_API_KEY?.trim() || null,
   };
 }

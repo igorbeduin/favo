@@ -794,6 +794,26 @@ paths:
         "200":
           description: Estatísticas consolidadas do grupo
 
+  /v1/catalog/search:
+    get:
+      tags: [Groups]
+      operationId: searchExternalCatalog
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: source
+          in: query
+          required: true
+          schema: { type: string, enum: [scryfall, bgg, tmdb, open_library] }
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 120 }
+      summary: Autocomplete opcional em catálogos externos (Scryfall, BGG, TMDB, Open Library) com fallback manual
+      responses:
+        "200":
+          description: Resultados normalizados do catálogo externo ou fallback manual
+
 components:
   securitySchemes:
     bearerAuth:
