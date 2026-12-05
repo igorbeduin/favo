@@ -152,6 +152,8 @@ public struct SessionMinutes: Codable, Equatable, Sendable {
 
 public struct GroupSessionHistoryItem: Codable, Equatable, Sendable {
     public let meetupId: UUID
+    public let originGroupId: UUID?
+    public let originGroupName: String?
     public let title: String
     public let startsAt: String
     public let status: String
@@ -159,4 +161,76 @@ public struct GroupSessionHistoryItem: Codable, Equatable, Sendable {
     public let minutesMarkdown: String?
     public let groupNotesCount: Int
     public let hasMyPrivateNote: Bool
+}
+
+public struct ModuleCatalogItem: Codable, Equatable, Sendable {
+    public let key: String
+    public let category: String
+    public let namePtBr: String
+    public let nameEn: String
+    public let descriptionPtBr: String
+    public let supportsEntries: Bool
+    public let externalCatalog: String?
+}
+
+public struct CatalogSearchItem: Codable, Equatable, Sendable {
+    public let source: String
+    public let externalId: String
+    public let title: String
+    public let subtitle: String?
+    public let year: Int?
+}
+
+public struct CatalogSearchResponse: Codable, Equatable, Sendable {
+    public let source: String
+    public let query: String
+    public let mode: String
+    public let items: [CatalogSearchItem]
+}
+
+public struct WinnerStanding: Codable, Equatable, Sendable {
+    public let name: String
+    public let wins: Int
+    public let sources: [String]
+}
+
+public struct ConsolidatedStatsSummary: Codable, Equatable, Sendable {
+    public let totalSessions: Int
+    public let totalEntries: Int
+    public let entriesByModule: [String: Int]
+    public let winnersBoard: [WinnerStanding]
+}
+
+public struct GroupRef: Codable, Equatable, Sendable {
+    public let id: UUID
+    public let slug: String
+    public let name: String
+}
+
+public struct GroupMergeSourceInfo: Codable, Equatable, Sendable {
+    public let mergeId: UUID
+    public let mergedAt: String
+    public let sourceGroupA: GroupRef
+    public let sourceGroupB: GroupRef
+    public let approvedByAName: String
+    public let approvedByBName: String
+}
+
+public struct GroupLineageResponse: Codable, Equatable, Sendable {
+    public let groupId: UUID
+    public let ancestorGroupIds: [UUID]
+    public let mergedFrom: GroupMergeSourceInfo?
+    public let mergedInto: GroupRef?
+}
+
+public struct MergeProposalItem: Codable, Equatable, Sendable, Identifiable {
+    public let id: UUID
+    public let sourceGroupAId: UUID
+    public let sourceGroupAName: String
+    public let sourceGroupBId: UUID
+    public let sourceGroupBName: String
+    public let newName: String
+    public let status: String
+    public let resultingGroupId: UUID?
+    public let canApprove: Bool
 }

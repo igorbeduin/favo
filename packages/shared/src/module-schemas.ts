@@ -141,16 +141,6 @@ export type BookClubPayload = z.infer<typeof bookClubPayloadSchema>;
 export type SportsScorePayload = z.infer<typeof sportsScorePayloadSchema>;
 export type EventChecklistPayload = z.infer<typeof eventChecklistPayloadSchema>;
 
-export const ENTRY_MODULE_KEYS: readonly EntryModuleKey[] = [
-  "winners_board",
-  "magic_matches",
-  "board_games",
-  "movie_ratings",
-  "book_club",
-  "sports_scores",
-  "event_checklist",
-];
-
 export function validateModulePayload(moduleKey: string, payload: unknown) {
   return createModuleEntrySchema.safeParse({ moduleKey, payload });
 }

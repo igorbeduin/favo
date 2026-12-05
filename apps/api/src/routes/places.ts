@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { type AuthVariables, requireAuth } from "../auth/middleware.js";
 import type { ApiConfig } from "../config.js";
+import { getGroupLineageIds, getUserAccessibleGroupIds } from "../groups/lineage.js";
 import type { MapProvider } from "../maps/provider.js";
 
 interface PlaceDbRow {
@@ -104,7 +105,7 @@ export function createPlaceRoutes(
     );
   });
 
-  // Ranking de lugares mais frequentados de um grupo específico (#9).
+  // Ranking de lugares mais frequentados de um grupo específico (inclui ancestrais mesclados) (#9, #16).
   router.get("/v1/groups/:groupId/places/frequent", authGuard, async (c) => {
     const me = c.get("user");
     const groupId = c.req.param("groupId");
@@ -116,19 +117,20 @@ export function createPlaceRoutes(
       return c.json({ error: "forbidden" }, 403);
     }
 
+    const lineageIds = await getGroupLineageIds(db, groupId);
     const res = await db.query<FrequentPlaceRow>(
       `SELECT
          p.id, p.name, p.privacy, p.owner_group_id, p.provider, p.provider_place_id,
          p.formatted_address, p.latitude, p.longitude, p.category,
-         COUNT(m.id)::text AS visit_count,
+         COUNT(DISTINCT m.id)::text AS visit_count,
          MAX(m.starts_at)::text AS last_visited_at
        FROM meetups m
        JOIN places p ON p.id = m.selected_place_id
-       WHERE m.group_id = $1 AND m.status <> 'cancelled'
+       WHERE m.group_id = ANY($1::uuid[]) AND m.status <> 'cancelled'
        GROUP BY p.id
-       ORDER BY COUNT(m.id) DESC, MAX(m.starts_at) DESC
+       ORDER BY COUNT(DISTINCT m.id) DESC, MAX(m.starts_at) DESC
        LIMIT 50`,
-      [groupId],
+      [lineageIds],
     );
 
     return c.json(
@@ -144,25 +146,26 @@ export function createPlaceRoutes(
     );
   });
 
-  // Lista locais conhecidos acessíveis ao usuário (públicos + privados dos seus grupos ativos).
+  // Lista locais conhecidos acessíveis ao usuário (públicos + privados dos seus grupos ativos e linhagem mesclada).
   router.get("/v1/places", authGuard, async (c) => {
     const me = c.get("user");
     const groupId = c.req.query("groupId") ?? null;
+    const accessibleGroupIds = await getUserAccessibleGroupIds(db, me.id);
+    const filterGroupIds = groupId ? await getGroupLineageIds(db, groupId) : null;
+
     const res = await db.query<PlaceDbRow>(
       `SELECT DISTINCT
          p.id, p.name, p.privacy, p.owner_group_id, p.provider, p.provider_place_id,
          p.formatted_address, p.latitude, p.longitude, p.category
        FROM places p
-       LEFT JOIN group_members gm
-         ON gm.group_id = p.owner_group_id AND gm.user_id = $1 AND gm.status = 'active'
        WHERE (
          p.privacy = 'public'
-         OR (p.privacy = 'private' AND gm.user_id IS NOT NULL)
+         OR (p.privacy = 'private' AND p.owner_group_id = ANY($1::uuid[]))
        )
-       AND ($2::uuid IS NULL OR p.privacy = 'public' OR p.owner_group_id = $2::uuid)
+       AND ($2::uuid[] IS NULL OR p.privacy = 'public' OR p.owner_group_id = ANY($2::uuid[]))
        ORDER BY p.name ASC
        LIMIT 100`,
-      [me.id, groupId],
+      [accessibleGroupIds, filterGroupIds],
     );
 
     return c.json(
@@ -248,18 +251,20 @@ export function createPlaceRoutes(
 
     let canSeePrivate = row.privacy === "public";
     if (!canSeePrivate && row.owner_group_id) {
-      const authz = await db.query<{ allowed: boolean }>(
-        `SELECT EXISTS (
-           SELECT 1 FROM group_members
-           WHERE group_id = $1 AND user_id = $2 AND status = 'active'
-         ) OR EXISTS (
-           SELECT 1 FROM meetup_rsvps r
-           JOIN meetups m ON m.id = r.meetup_id
-           WHERE m.selected_place_id = $3 AND r.user_id = $2 AND r.status = 'going'
-         ) AS allowed`,
-        [row.owner_group_id, me.id, row.id],
-      );
-      canSeePrivate = Boolean(authz.rows[0]?.allowed);
+      const accessibleGroupIds = await getUserAccessibleGroupIds(db, me.id);
+      if (accessibleGroupIds.includes(row.owner_group_id)) {
+        canSeePrivate = true;
+      } else {
+        const authz = await db.query<{ allowed: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1 FROM meetup_rsvps r
+             JOIN meetups m ON m.id = r.meetup_id
+             WHERE m.selected_place_id = $2 AND r.user_id = $1 AND r.status = 'going'
+           ) AS allowed`,
+          [me.id, row.id],
+        );
+        canSeePrivate = Boolean(authz.rows[0]?.allowed);
+      }
     }
 
     return c.json(redactPlaceForViewer(toPlaceRecord(row), canSeePrivate), 200);
@@ -329,6 +334,7 @@ export function createPlaceRoutes(
     const placeId = c.req.param("placeId");
     const groupId = c.req.query("groupId") ?? null;
 
+    let noteGroupIds: string[] | null = null;
     if (groupId) {
       const member = await db.query(
         "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2 AND status = 'active'",
@@ -337,6 +343,7 @@ export function createPlaceRoutes(
       if (member.rowCount === 0) {
         return c.json({ error: "forbidden" }, 403);
       }
+      noteGroupIds = await getGroupLineageIds(db, groupId);
     }
 
     const res = await db.query<{
@@ -357,10 +364,10 @@ export function createPlaceRoutes(
        WHERE pn.place_id = $1
          AND (
            (pn.scope = 'personal' AND pn.author_user_id = $2)
-           OR ($3::uuid IS NOT NULL AND pn.scope = 'group' AND pn.group_id = $3::uuid)
+           OR ($3::uuid[] IS NOT NULL AND pn.scope = 'group' AND pn.group_id = ANY($3::uuid[]))
          )
        ORDER BY pn.created_at DESC`,
-      [placeId, me.id, groupId],
+      [placeId, me.id, noteGroupIds],
     );
 
     const personalNotes = res.rows

@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { type AuthVariables, requireAuth } from "../auth/middleware.js";
 import type { ApiConfig } from "../config.js";
+import { canReadMeetupViaLineage, getGroupLineageIds } from "../groups/lineage.js";
 
 interface ModuleEntryRow {
   id: string;
@@ -136,19 +137,8 @@ export function createModuleRoutes(
     const meetupId = c.req.param("meetupId");
     const moduleKeyFilter = c.req.query("moduleKey") ?? null;
 
-    const access = await db.query<{
-      group_modules: ModuleKey[];
-      meetup_modules: ModuleKey[] | null;
-    }>(
-      `SELECT g.enabled_modules AS group_modules, m.enabled_modules AS meetup_modules
-       FROM meetups m
-       JOIN groups g ON g.id = m.group_id
-       JOIN group_members gm ON gm.group_id = m.group_id
-       WHERE m.id = $1 AND gm.user_id = $2 AND gm.status = 'active'`,
-      [meetupId, me.id],
-    );
-    const row = access.rows[0];
-    if (!row) {
+    const access = await canReadMeetupViaLineage(db, meetupId, me.id);
+    if (!access || !access.allowed) {
       return c.json({ error: "forbidden" }, 403);
     }
 
@@ -167,7 +157,10 @@ export function createModuleRoutes(
     return c.json(
       {
         meetupId,
-        effectiveModules: resolveMeetupEffectiveModules(row.group_modules, row.meetup_modules),
+        effectiveModules: resolveMeetupEffectiveModules(
+          access.groupModules as ModuleKey[],
+          access.meetupModules as ModuleKey[] | null,
+        ),
         entries: res.rows.map((entry) => ({
           id: entry.id,
           meetupId: entry.meetup_id,
@@ -348,11 +341,13 @@ export function createModuleRoutes(
       return c.json({ error: "forbidden" }, 403);
     }
 
+    const lineageIds = await getGroupLineageIds(db, groupId);
+
     const sessionsRes = await db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count
        FROM meetups
-       WHERE group_id = $1 AND status <> 'cancelled'`,
-      [groupId],
+       WHERE group_id = ANY($1::uuid[]) AND status <> 'cancelled'`,
+      [lineageIds],
     );
     const totalSessions = Number(sessionsRes.rows[0]?.count ?? 0);
 
@@ -366,9 +361,9 @@ export function createModuleRoutes(
       `SELECT e.id, e.meetup_id, e.module_key, e.payload, e.created_at
        FROM meetup_module_entries e
        JOIN meetups m ON m.id = e.meetup_id
-       WHERE m.group_id = $1 AND m.status <> 'cancelled'
+       WHERE m.group_id = ANY($1::uuid[]) AND m.status <> 'cancelled'
        ORDER BY e.created_at ASC`,
-      [groupId],
+      [lineageIds],
     );
 
     const stats = consolidateGroupStats(

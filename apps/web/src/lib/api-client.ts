@@ -1,4 +1,13 @@
-import type { GroupPreset, Locale, ThemePreference } from "@favo/shared";
+import type {
+  CatalogSource,
+  ConsolidatedGroupStats,
+  GroupPreset,
+  Locale,
+  ModuleDefinition,
+  ModuleKey,
+  PresetDefinition,
+  ThemePreference,
+} from "@favo/shared";
 
 export interface UserProfile {
   id: string;
@@ -131,6 +140,8 @@ export interface GroupHistoryResponse {
   groupId: string;
   sessions: Array<{
     meetupId: string;
+    originGroupId?: string;
+    originGroupName?: string;
     title: string;
     startsAt: string;
     status: string;
@@ -139,6 +150,71 @@ export interface GroupHistoryResponse {
     groupNotesCount: number;
     hasMyPrivateNote: boolean;
   }>;
+}
+
+export interface ModuleEntryItem {
+  id: string;
+  meetupId: string;
+  moduleKey: ModuleKey;
+  payload: Record<string, unknown>;
+  createdByUserId: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CatalogSearchResponse {
+  source: CatalogSource;
+  query: string;
+  mode: "live" | "stub" | "fallback_manual";
+  items: Array<{
+    source: CatalogSource;
+    externalId: string;
+    title: string;
+    subtitle: string | null;
+    year: number | null;
+    metadata?: Record<string, unknown>;
+  }>;
+}
+
+export interface MergeProposalItem {
+  id: string;
+  sourceGroupAId: string;
+  sourceGroupAName: string;
+  sourceGroupBId: string;
+  sourceGroupBName: string;
+  proposedByUserId: string;
+  proposedByName: string;
+  newName: string;
+  newDescription: string;
+  newVisibility: "closed" | "open";
+  newPreset: string;
+  newEnabledModules: string[];
+  coverSource: string;
+  status: string;
+  resultingGroupId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  canApprove: boolean;
+}
+
+export interface GroupLineageResponse {
+  groupId: string;
+  ancestorGroupIds: string[];
+  mergedFrom: {
+    mergeId: string;
+    mergedAt: string;
+    sourceGroupA: { id: string; slug: string; name: string };
+    sourceGroupB: { id: string; slug: string; name: string };
+    approvedByAName: string;
+    approvedByBName: string;
+  } | null;
+  mergedInto: {
+    id: string;
+    slug: string;
+    name: string;
+    mergedAt: string;
+  } | null;
 }
 
 export class FavoApiError extends Error {
@@ -402,6 +478,86 @@ export class FavoWebClient {
 
   getGroupHistory(groupId: string): Promise<GroupHistoryResponse> {
     return this.request(`/v1/groups/${groupId}/history`);
+  }
+
+  getModulesCatalog(): Promise<{ modules: ModuleDefinition[]; presets: PresetDefinition[] }> {
+    return this.request("/v1/modules/catalog");
+  }
+
+  updateGroupModules(
+    groupId: string,
+    payload: { preset?: GroupPreset; enabledModules: ModuleKey[] },
+  ): Promise<{ groupId: string; preset: string; enabledModules: ModuleKey[] }> {
+    return this.request(`/v1/groups/${groupId}/modules`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  listModuleEntries(
+    meetupId: string,
+  ): Promise<{ meetupId: string; effectiveModules: ModuleKey[]; entries: ModuleEntryItem[] }> {
+    return this.request(`/v1/meetups/${meetupId}/module-entries`);
+  }
+
+  createModuleEntry(
+    meetupId: string,
+    moduleKey: ModuleKey,
+    payload: Record<string, unknown>,
+  ): Promise<ModuleEntryItem> {
+    return this.request(`/v1/meetups/${meetupId}/module-entries`, {
+      method: "POST",
+      body: JSON.stringify({ moduleKey, payload }),
+    });
+  }
+
+  deleteModuleEntry(meetupId: string, entryId: string): Promise<{ deleted: boolean }> {
+    return this.request(`/v1/meetups/${meetupId}/module-entries/${entryId}`, {
+      method: "DELETE",
+    });
+  }
+
+  getGroupStats(groupId: string): Promise<{ groupId: string; stats: ConsolidatedGroupStats }> {
+    return this.request(`/v1/groups/${groupId}/stats`);
+  }
+
+  searchCatalog(source: CatalogSource, query: string): Promise<CatalogSearchResponse> {
+    return this.request(
+      `/v1/catalog/search?source=${encodeURIComponent(source)}&q=${encodeURIComponent(query)}`,
+    );
+  }
+
+  listMergeProposals(): Promise<{ proposals: MergeProposalItem[] }> {
+    return this.request("/v1/groups/merge-proposals");
+  }
+
+  createMergeProposal(payload: {
+    sourceGroupAId: string;
+    sourceGroupBId: string;
+    newName: string;
+    newDescription?: string;
+    newVisibility: "closed" | "open";
+    newPreset: GroupPreset;
+    executeImmediately?: boolean;
+  }): Promise<{ status: string; proposalId?: string; newGroup?: GroupSummary }> {
+    return this.request("/v1/groups/merge-proposals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  respondMergeProposal(
+    proposalId: string,
+    action: "approve" | "reject" | "cancel",
+  ): Promise<{ status: string; newGroup?: GroupSummary }> {
+    return this.request(`/v1/groups/merge-proposals/${proposalId}/respond`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    });
+  }
+
+  getGroupLineage(groupId: string): Promise<GroupLineageResponse> {
+    return this.request(`/v1/groups/${groupId}/lineage`);
   }
 
   connectGroupSocket(

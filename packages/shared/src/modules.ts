@@ -2,6 +2,16 @@ import type { GroupPreset, ModuleKey } from "./schemas.js";
 
 export type CatalogSource = "scryfall" | "bgg" | "tmdb" | "open_library";
 
+export const ENTRY_MODULE_KEYS: readonly ModuleKey[] = [
+  "winners_board",
+  "magic_matches",
+  "board_games",
+  "movie_ratings",
+  "book_club",
+  "sports_scores",
+  "event_checklist",
+];
+
 export interface ModuleDefinition {
   key: ModuleKey;
   category: "core" | "gaming" | "culture" | "sports" | "events";

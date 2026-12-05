@@ -3,10 +3,13 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { type AuthVariables, requireAuth } from "../auth/middleware.js";
 import type { ApiConfig } from "../config.js";
+import { getGroupLineageIds } from "../groups/lineage.js";
 
 interface MeetupRow {
   id: string;
   group_id: string;
+  origin_group_id: string | null;
+  origin_group_name: string;
   title: string;
   description: string;
   starts_at: string;
@@ -49,9 +52,12 @@ export function createMeetupRoutes(
       return c.json({ error: "forbidden" }, 403);
     }
 
+    const lineageIds = await getGroupLineageIds(db, groupId);
+
     const res = await db.query<MeetupRow>(
       `SELECT
-         m.id, m.group_id, m.title, m.description, m.starts_at, m.ends_at,
+         m.id, m.group_id, m.origin_group_id, og.name AS origin_group_name,
+         m.title, m.description, m.starts_at, m.ends_at,
          m.status, m.selected_place_id, m.voting_closes_at, m.enabled_modules,
          p.name AS place_name, p.privacy AS place_privacy,
          p.owner_group_id AS place_owner_group_id,
@@ -63,17 +69,20 @@ export function createMeetupRoutes(
          COUNT(r.user_id) FILTER (WHERE r.status = 'not_going')::text AS not_going_count,
          MAX(r.status) FILTER (WHERE r.user_id = $2) AS my_rsvp
        FROM meetups m
+       JOIN groups og ON og.id = COALESCE(m.origin_group_id, m.group_id)
        LEFT JOIN places p ON p.id = m.selected_place_id
        LEFT JOIN meetup_rsvps r ON r.meetup_id = m.id
-       WHERE m.group_id = $1
-       GROUP BY m.id, p.id
+       WHERE m.group_id = ANY($1::uuid[])
+       GROUP BY m.id, p.id, og.name
        ORDER BY m.starts_at DESC`,
-      [groupId, me.id],
+      [lineageIds, me.id],
     );
 
     const meetups = res.rows.map((row) => ({
       id: row.id,
       groupId: row.group_id,
+      originGroupId: row.origin_group_id ?? row.group_id,
+      originGroupName: row.origin_group_name,
       title: row.title,
       description: row.description,
       startsAt: row.starts_at,
@@ -150,8 +159,11 @@ export function createMeetupRoutes(
       if (!place) {
         return c.json({ error: "place_not_found" }, 404);
       }
-      if (place.privacy === "private" && place.owner_group_id !== groupId) {
-        return c.json({ error: "private_place_forbidden" }, 403);
+      if (place.privacy === "private") {
+        const lineageIds = await getGroupLineageIds(db, groupId);
+        if (!place.owner_group_id || !lineageIds.includes(place.owner_group_id)) {
+          return c.json({ error: "private_place_forbidden" }, 403);
+        }
       }
     }
 

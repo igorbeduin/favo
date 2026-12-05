@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { type AuthVariables, requireAuth } from "../auth/middleware.js";
 import type { ApiConfig } from "../config.js";
+import { canReadMeetupViaLineage, getGroupLineageIds } from "../groups/lineage.js";
 
 export function createSessionRoutes(
   db: Pool,
@@ -107,14 +108,8 @@ export function createSessionRoutes(
   router.get("/v1/meetups/:meetupId/session", authGuard, async (c) => {
     const me = c.get("user");
     const meetupId = c.req.param("meetupId");
-    const member = await db.query(
-      `SELECT 1
-       FROM meetups m
-       JOIN group_members gm ON gm.group_id = m.group_id
-       WHERE m.id = $1 AND gm.user_id = $2 AND gm.status = 'active'`,
-      [meetupId, me.id],
-    );
-    if (member.rowCount === 0) {
+    const access = await canReadMeetupViaLineage(db, meetupId, me.id);
+    if (!access || !access.allowed) {
       return c.json({ error: "forbidden" }, 403);
     }
 
@@ -191,8 +186,12 @@ export function createSessionRoutes(
       return c.json({ error: "forbidden" }, 403);
     }
 
+    const lineageIds = await getGroupLineageIds(db, groupId);
+
     const res = await db.query<{
       meetup_id: string;
+      origin_group_id: string;
+      origin_group_name: string;
       title: string;
       starts_at: string;
       status: string;
@@ -203,6 +202,8 @@ export function createSessionRoutes(
     }>(
       `SELECT
          m.id AS meetup_id,
+         COALESCE(m.origin_group_id, m.group_id) AS origin_group_id,
+         og.name AS origin_group_name,
          m.title,
          m.starts_at,
          m.status,
@@ -211,14 +212,15 @@ export function createSessionRoutes(
          COUNT(sn.id) FILTER (WHERE sn.visibility = 'group')::text AS group_notes_count,
          BOOL_OR(sn.visibility = 'private' AND sn.author_user_id = $2) AS has_my_private_note
        FROM meetups m
+       JOIN groups og ON og.id = COALESCE(m.origin_group_id, m.group_id)
        LEFT JOIN places p ON p.id = m.selected_place_id
        LEFT JOIN session_minutes sm ON sm.meetup_id = m.id
        LEFT JOIN session_notes sn ON sn.meetup_id = m.id
-       WHERE m.group_id = $1
-       GROUP BY m.id, p.name, sm.body_markdown
+       WHERE m.group_id = ANY($1::uuid[])
+       GROUP BY m.id, og.name, p.name, sm.body_markdown
        ORDER BY m.starts_at DESC
        LIMIT 100`,
-      [groupId, me.id],
+      [lineageIds, me.id],
     );
 
     return c.json(
@@ -226,6 +228,8 @@ export function createSessionRoutes(
         groupId,
         sessions: res.rows.map((r) => ({
           meetupId: r.meetup_id,
+          originGroupId: r.origin_group_id,
+          originGroupName: r.origin_group_name,
           title: r.title,
           startsAt: r.starts_at,
           status: r.status,
