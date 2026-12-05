@@ -23,6 +23,22 @@ export interface WinnerStanding {
   sources: string[];
 }
 
+export interface ChecklistSplitSummary {
+  totalCents: number;
+  participantsCount: number;
+  perPersonCents: number;
+}
+
+export function computeChecklistSplit(payload: EventChecklistPayload): ChecklistSplitSummary {
+  const totalCents = payload.items.reduce((acc, item) => acc + (item.estimatedCostCents ?? 0), 0);
+  const participantsCount = Math.max(1, payload.participantsCount ?? 1);
+  return {
+    totalCents,
+    participantsCount,
+    perPersonCents: Math.round(totalCents / participantsCount),
+  };
+}
+
 export interface ConsolidatedGroupStats {
   totalSessions: number;
   totalEntries: number;
@@ -34,6 +50,14 @@ export interface ConsolidatedGroupStats {
     formats: Record<string, number>;
     topDecks: Array<{ deckName: string; plays: number; wins: number; winRate: number }>;
     playerStandings: Array<{ playerName: string; plays: number; wins: number; winRate: number }>;
+    matchups: Array<{
+      meetupId: string;
+      format: string;
+      winnerName: string;
+      durationMinutes: number | null;
+      decks: Array<{ playerName: string; deckName: string; commander: string | null }>;
+      createdAt: string;
+    }>;
   };
   boardGames: {
     totalPlays: number;
@@ -41,7 +65,9 @@ export interface ConsolidatedGroupStats {
     games: Array<{
       gameTitle: string;
       plays: number;
+      avgScore: number | null;
       highScore: number | null;
+      totalMinutes: number;
       topWinner: string | null;
     }>;
     playerWins: Array<{ playerName: string; plays: number; wins: number }>;
@@ -72,7 +98,16 @@ export interface ConsolidatedGroupStats {
   };
   sports: {
     totalMatches: number;
+    byKind: { in_person: number; esports: number };
     disciplines: Record<string, number>;
+    teamRecords: Array<{
+      teamName: string;
+      wins: number;
+      draws: number;
+      losses: number;
+      pointsFor: number;
+      pointsAgainst: number;
+    }>;
     mvpLeaderboard: Array<{ name: string; count: number }>;
     attendance: Array<{ playerName: string; matches: number }>;
   };
@@ -116,13 +151,21 @@ export function consolidateGroupStats(
   const magicFormats: Record<string, number> = {};
   const magicDecks = new Map<string, { plays: number; wins: number }>();
   const magicPlayers = new Map<string, { plays: number; wins: number }>();
+  const magicMatchups: ConsolidatedGroupStats["magic"]["matchups"] = [];
 
   // Board game accumulators
   let boardPlays = 0;
   let boardMinutes = 0;
   const boardGamesMap = new Map<
     string,
-    { plays: number; highScore: number | null; winnerCounts: Map<string, number> }
+    {
+      plays: number;
+      scoreSum: number;
+      scoreCount: number;
+      highScore: number | null;
+      totalMinutes: number;
+      winnerCounts: Map<string, number>;
+    }
   >();
   const boardPlayers = new Map<string, { plays: number; wins: number }>();
 
@@ -155,7 +198,12 @@ export function consolidateGroupStats(
 
   // Sports accumulators
   let sportsMatches = 0;
+  const sportsByKind = { in_person: 0, esports: 0 };
   const sportsDisciplines: Record<string, number> = {};
+  const sportsTeamRecords = new Map<
+    string,
+    { wins: number; draws: number; losses: number; pointsFor: number; pointsAgainst: number }
+  >();
   const mvpMap = new Map<string, number>();
   const sportsAttendance = new Map<string, number>();
 
@@ -187,6 +235,18 @@ export function consolidateGroupStats(
           magicDurationCount += 1;
         }
         addWin(winnersMap, p.winnerName, "Magic");
+        magicMatchups.push({
+          meetupId: raw.meetupId,
+          format: p.format,
+          winnerName: p.winnerName,
+          durationMinutes: p.durationMinutes ?? null,
+          decks: p.participants.map((pt) => ({
+            playerName: pt.playerName,
+            deckName: pt.deckName,
+            commander: pt.commander ?? null,
+          })),
+          createdAt: raw.createdAt,
+        });
         const winnerKey = p.winnerName.trim().toLowerCase();
         for (const participant of p.participants) {
           const isWinner = participant.playerName.trim().toLowerCase() === winnerKey;
@@ -210,12 +270,20 @@ export function consolidateGroupStats(
         }
         const game = boardGamesMap.get(p.gameTitle) ?? {
           plays: 0,
+          scoreSum: 0,
+          scoreCount: 0,
           highScore: null,
+          totalMinutes: 0,
           winnerCounts: new Map<string, number>(),
         };
         game.plays += 1;
+        if (typeof p.durationMinutes === "number") {
+          game.totalMinutes += p.durationMinutes;
+        }
         for (const player of p.players) {
           if (typeof player.score === "number") {
+            game.scoreSum += player.score;
+            game.scoreCount += 1;
             game.highScore =
               game.highScore === null ? player.score : Math.max(game.highScore, player.score);
           }
@@ -273,12 +341,42 @@ export function consolidateGroupStats(
       case "sports_scores": {
         const p: SportsScorePayload = parsed.data.payload;
         sportsMatches += 1;
+        sportsByKind[p.kind] += 1;
         sportsDisciplines[p.discipline] = (sportsDisciplines[p.discipline] ?? 0) + 1;
+
+        const recA = sportsTeamRecords.get(p.teamAName) ?? {
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          pointsFor: 0,
+          pointsAgainst: 0,
+        };
+        const recB = sportsTeamRecords.get(p.teamBName) ?? {
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          pointsFor: 0,
+          pointsAgainst: 0,
+        };
+        recA.pointsFor += p.teamAScore;
+        recA.pointsAgainst += p.teamBScore;
+        recB.pointsFor += p.teamBScore;
+        recB.pointsAgainst += p.teamAScore;
+
         if (p.teamAScore > p.teamBScore) {
+          recA.wins += 1;
+          recB.losses += 1;
           addWin(winnersMap, p.teamAName, p.discipline);
         } else if (p.teamBScore > p.teamAScore) {
+          recB.wins += 1;
+          recA.losses += 1;
           addWin(winnersMap, p.teamBName, p.discipline);
+        } else {
+          recA.draws += 1;
+          recB.draws += 1;
         }
+        sportsTeamRecords.set(p.teamAName, recA);
+        sportsTeamRecords.set(p.teamBName, recB);
         if (p.mvpName?.trim()) {
           const mvp = p.mvpName.trim();
           mvpMap.set(mvp, (mvpMap.get(mvp) ?? 0) + 1);
@@ -345,7 +443,9 @@ export function consolidateGroupStats(
       return {
         gameTitle,
         plays: g.plays,
+        avgScore: g.scoreCount > 0 ? round1(g.scoreSum / g.scoreCount) : null,
         highScore: g.highScore,
+        totalMinutes: g.totalMinutes,
         topWinner,
       };
     })
@@ -380,6 +480,13 @@ export function consolidateGroupStats(
 
   const totalPagesRead = readingList.reduce((acc, b) => acc + (b.pages ?? 0), 0);
 
+  const teamRecords = Array.from(sportsTeamRecords.entries())
+    .map(([teamName, r]) => ({ teamName, ...r }))
+    .sort(
+      (a, b) =>
+        b.wins - a.wins || b.pointsFor - a.pointsFor || a.teamName.localeCompare(b.teamName),
+    );
+
   const mvpLeaderboard = Array.from(mvpMap.entries())
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
@@ -400,6 +507,7 @@ export function consolidateGroupStats(
       formats: magicFormats,
       topDecks,
       playerStandings,
+      matchups: [...magicMatchups].reverse().slice(0, 50),
     },
     boardGames: {
       totalPlays: boardPlays,
@@ -420,7 +528,9 @@ export function consolidateGroupStats(
     },
     sports: {
       totalMatches: sportsMatches,
+      byKind: sportsByKind,
       disciplines: sportsDisciplines,
+      teamRecords,
       mvpLeaderboard,
       attendance,
     },

@@ -4,6 +4,7 @@ import {
   MODULE_CATALOG,
   SITE_DICTIONARY,
   buildNavigationLinks,
+  computeChecklistSplit,
   consolidateGroupStats,
   createGroupSchema,
   createPlaceSchema,
@@ -205,5 +206,151 @@ describe("group presets, schemas and module merging", () => {
       sources: ["Catan", "Truco"],
     });
     expect(stats.winnersBoard[1]?.name).toBe("Gabi");
+  });
+
+  it("aggregates Magic, board games, cinema, book club, sports/e-sports and event checklists (#14, #15)", () => {
+    const split = computeChecklistSplit({
+      eventKind: "picnic",
+      title: "Piquenique no Parque da Cidade",
+      participantsCount: 4,
+      items: [
+        {
+          id: "i1",
+          label: "Frutas e queijos",
+          category: "food",
+          estimatedCostCents: 12000,
+          done: true,
+        },
+        { id: "i2", label: "Sucos", category: "drink", estimatedCostCents: 4000, done: false },
+      ],
+    });
+    expect(split).toEqual({ totalCents: 16000, participantsCount: 4, perPersonCents: 4000 });
+
+    const stats = consolidateGroupStats(
+      [
+        {
+          id: "m1",
+          meetupId: "mt1",
+          moduleKey: "magic_matches",
+          payload: {
+            format: "commander",
+            winnerName: "Igor",
+            durationMinutes: 75,
+            participants: [
+              { playerName: "Igor", deckName: "Atraxa Superfriends", commander: "Atraxa" },
+              { playerName: "Léo", deckName: "Krenko Goblins", commander: "Krenko" },
+            ],
+          },
+          createdAt: "2026-12-05T20:00:00Z",
+        },
+        {
+          id: "b1",
+          meetupId: "mt1",
+          moduleKey: "board_games",
+          payload: {
+            gameTitle: "Wingspan",
+            durationMinutes: 60,
+            players: [
+              { playerName: "Gabi", score: 88, isWinner: true },
+              { playerName: "Igor", score: 74, isWinner: false },
+            ],
+          },
+          createdAt: "2026-12-05T21:00:00Z",
+        },
+        {
+          id: "mv1",
+          meetupId: "mt2",
+          moduleKey: "movie_ratings",
+          payload: { movieTitle: "Parasita", releaseYear: 2019, rating: 9.5, wouldRewatch: true },
+          createdAt: "2026-12-06T20:00:00Z",
+        },
+        {
+          id: "mv2",
+          meetupId: "mt2",
+          moduleKey: "movie_ratings",
+          payload: { movieTitle: "Parasita", releaseYear: 2019, rating: 8.5, wouldRewatch: true },
+          createdAt: "2026-12-06T20:05:00Z",
+        },
+        {
+          id: "bk1",
+          meetupId: "mt3",
+          moduleKey: "book_club",
+          payload: {
+            bookTitle: "Dom Casmurro",
+            author: "Machado de Assis",
+            pages: 256,
+            rating: 9,
+            favoriteQuote: "Olhos de cigana oblíqua e dissimulada.",
+          },
+          createdAt: "2026-12-07T20:00:00Z",
+        },
+        {
+          id: "sp1",
+          meetupId: "mt4",
+          moduleKey: "sports_scores",
+          payload: {
+            kind: "esports",
+            discipline: "Rocket League",
+            teamAName: "Abelhas Azuis",
+            teamBName: "Vespas",
+            teamAScore: 4,
+            teamBScore: 2,
+            teamAPlayers: ["Igor", "Caio"],
+            teamBPlayers: ["Rafa", "Bia"],
+            mvpName: "Igor",
+          },
+          createdAt: "2026-12-08T20:00:00Z",
+        },
+        {
+          id: "ev1",
+          meetupId: "mt5",
+          moduleKey: "event_checklist",
+          payload: {
+            eventKind: "birthday",
+            title: "Niver da Gabi",
+            participantsCount: 5,
+            items: [
+              { id: "1", label: "Bolo", category: "food", estimatedCostCents: 15000, done: true },
+              { id: "2", label: "Velas", category: "gear", estimatedCostCents: 2000, done: false },
+            ],
+          },
+          createdAt: "2026-12-09T20:00:00Z",
+        },
+      ],
+      5,
+    );
+
+    expect(stats.magic.totalMatches).toBe(1);
+    expect(stats.magic.topDecks[0]).toEqual({
+      deckName: "Atraxa Superfriends",
+      plays: 1,
+      wins: 1,
+      winRate: 100,
+    });
+    expect(stats.magic.matchups[0]?.decks).toHaveLength(2);
+    expect(stats.boardGames.games[0]).toMatchObject({
+      gameTitle: "Wingspan",
+      avgScore: 81,
+      highScore: 88,
+      topWinner: "Gabi",
+    });
+    expect(stats.movies.ranking[0]).toMatchObject({
+      movieTitle: "Parasita",
+      avgRating: 9,
+      reviewsCount: 2,
+      rewatchYesCount: 2,
+    });
+    expect(stats.books.totalPagesRead).toBe(256);
+    expect(stats.books.readingList[0]?.quotesCount).toBe(1);
+    expect(stats.sports.byKind.esports).toBe(1);
+    expect(stats.sports.teamRecords[0]).toMatchObject({ teamName: "Abelhas Azuis", wins: 1 });
+    expect(stats.sports.mvpLeaderboard[0]).toEqual({ name: "Igor", count: 1 });
+    expect(stats.eventChecklist).toMatchObject({
+      totalLists: 1,
+      totalItems: 2,
+      completedItems: 1,
+      completionRate: 50,
+      totalEstimatedCostCents: 17000,
+    });
   });
 });
