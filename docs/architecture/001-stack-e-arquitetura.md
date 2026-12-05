@@ -1,6 +1,6 @@
 # ADR 001: Stack Multiplataforma, Backend Próprio e Contrato Único
 
-**Status:** proposta adotada para o MVP (04/12/2026 — revisão final de linguagem do backend pelo dono: TypeScript vs Rust vs Go) · Issue: #2
+**Status:** aceito pelo dono em 05/12/2026 (TypeScript `Hono + pg` confirmado para MVP/v0/v1, mantendo OpenAPI 3.1 e SQL puro desacoplados) · Issue: #2
 
 ## Contexto
 

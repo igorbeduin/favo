@@ -387,6 +387,20 @@ paths:
           description: Lista normalizada de locais
 
   /v1/places:
+    get:
+      tags: [Places]
+      operationId: listKnownPlaces
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      summary: Lista locais conhecidos acessíveis (públicos + privados dos grupos ativos do usuário)
+      responses:
+        "200":
+          description: Lista de locais conhecidos
     post:
       tags: [Places]
       operationId: createPlace
