@@ -63,7 +63,8 @@ if (sitemap.includes("/app") || sitemap.includes("/curadoria")) {
 for (const file of htmlFiles) {
   const rel = relative(distDir, file);
   const html = readFileSync(file, "utf8");
-  const isNoIndexPage = rel.startsWith("app/") || rel.startsWith("curadoria/");
+  const isNoIndexPage =
+    rel.startsWith("app/") || rel.startsWith("curadoria/") || rel.startsWith("prototipo/");
 
   if (!/<html[^>]+lang="(pt-BR|en)"/.test(html)) {
     errors.push(`[${rel}] atributo lang ausente em <html>`);
