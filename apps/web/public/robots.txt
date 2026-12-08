@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /app
 Disallow: /curadoria
+Disallow: /prototipo
 
 Sitemap: https://favo.igorbeduin.com/sitemap.xml
