@@ -671,6 +671,17 @@ function initPrototype(): void {
       ?.setAttribute("aria-pressed", String(state.viewport === "desktop"));
   }
 
+  function makeFavoLogo(heightPx: number): HTMLImageElement {
+    const img = el("img", "favo-wordmark");
+    img.src =
+      state.identity === "colmeia-noturna"
+        ? "/ilustracoes/logo-favo-mel-dark.svg"
+        : "/ilustracoes/logo-favo-mel.svg";
+    img.alt = "Favo";
+    img.style.height = `${heightPx}px`;
+    return img;
+  }
+
   function renderMobileTopBar(titleOverride?: string, backAction?: () => void): HTMLElement {
     const bar = el("header", "mobile-topbar");
 
@@ -682,7 +693,8 @@ function initPrototype(): void {
     } else {
       const brandBtn = el("button", "brand-btn");
       brandBtn.type = "button";
-      brandBtn.append(createGroupIconSvg("hive", 24), el("span", "", titleOverride ?? "Favo"));
+      brandBtn.setAttribute("aria-label", "Favo — Ir para início");
+      brandBtn.append(makeFavoLogo(32));
       brandBtn.addEventListener("click", () => {
         state.screen = "home";
         state.notifOpen = false;
@@ -844,9 +856,7 @@ function initPrototype(): void {
     hero.style.background = "var(--p-honey-soft)";
     hero.style.borderColor = "var(--p-honey)";
     const brandRow = el("div", "row-between");
-    const logo = el("div", "chip-row");
-    logo.append(createGroupIconSvg("hive", 28), el("strong", "", "Favo"));
-    brandRow.append(logo, el("span", "p-badge p-badge-accent", idMeta.name));
+    brandRow.append(makeFavoLogo(40), el("span", "p-badge p-badge-accent", idMeta.name));
     hero.append(
       brandRow,
       cloneHiveScene("login-hive"),

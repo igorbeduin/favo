@@ -528,12 +528,17 @@
   gap: 0.45rem;
   background: transparent;
   border: 0;
-  padding: 0.15rem;
+  padding: 0.1rem;
   color: var(--p-ink);
   font-family: var(--p-font-display);
   font-weight: 800;
   font-size: 1.15rem;
   cursor: pointer;
+}
+
+.favo-wordmark {
+  width: auto;
+  display: block;
 }
 
 .icon-circle-btn {
