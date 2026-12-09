@@ -1,0 +1,70 @@
+<svg viewBox="0 0 456 138" width="456" height="138" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bd2Fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE37A" />
+      <stop offset="52%" stop-color="#F0A219" />
+      <stop offset="100%" stop-color="#C46F05" />
+    </linearGradient>
+    <linearGradient id="bd2Deep" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5B230" />
+      <stop offset="100%" stop-color="#A85904" />
+    </linearGradient>
+    <linearGradient id="bd2Teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#196A7E" />
+      <stop offset="100%" stop-color="#0B3B48" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(2, 14)">
+    <!-- F: 3 barras hexagonais alongadas sobrepostas -->
+    <g>
+      <polygon points="22,6 34,16 34,104 22,114 10,104 10,16" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="10,16 20,6 76,6 86,16 76,26 20,26" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="16,54 24,45 68,45 76,54 68,63 24,63" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="22,6 34,16 34,104 22,114 10,104 10,16" fill="url(#bd2Deep)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="16,54 24,45 68,45 76,54 68,63 24,63" fill="url(#bd2Fill)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="10,16 20,6 76,6 86,16 76,26 20,26" fill="url(#bd2Fill)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <path d="M23 13 H71" stroke="#FFFCE6" stroke-width="3.5" stroke-linecap="round" opacity="0.88" />
+      <path d="M26 52 H62" stroke="#FFFCE6" stroke-width="2.8" stroke-linecap="round" opacity="0.72" />
+    </g>
+
+    <!-- A: 2 barras inclinadas a 60° sobrepostas + favo petróleo central -->
+    <g transform="translate(96, 0)">
+      <polygon points="50,6 62,16 26,108 12,112 6,100 38,14" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="54,6 66,14 98,100 92,112 78,108 42,16" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="50,6 62,16 26,108 12,112 6,100 38,14" fill="url(#bd2Deep)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="54,6 66,14 98,100 92,112 78,108 42,16" fill="url(#bd2Fill)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="52,54 70,64 70,82 52,92 34,82 34,64" fill="url(#bd2Teal)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="52,63 61,68 61,78 52,83 43,78 43,68" fill="#F4B632" />
+      <path d="M56 18 L79 78" stroke="#FFFCE6" stroke-width="3.2" stroke-linecap="round" opacity="0.82" />
+    </g>
+
+    <!-- V: 2 barras inclinadas a 60° sobrepostas na ponta inferior -->
+    <g transform="translate(204, 0)">
+      <polygon points="12,8 26,12 62,104 50,114 38,106 6,20" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="92,8 98,20 66,106 54,114 42,104 78,12" fill="#2C1A0C" transform="translate(4,5)" />
+      <polygon points="92,8 98,20 66,106 54,114 42,104 78,12" fill="url(#bd2Deep)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <polygon points="12,8 26,12 62,104 50,114 38,106 6,20" fill="url(#bd2Fill)" stroke="#2C1A0C" stroke-width="4" stroke-linejoin="round" />
+      <path d="M19 20 L44 84" stroke="#FFFCE6" stroke-width="3.2" stroke-linecap="round" opacity="0.85" />
+    </g>
+
+    <!-- O: hexágono duplo deslocado (petróleo + mel) com onda líquida + abelhinha -->
+    <g transform="translate(320, 0)">
+      <polygon points="56,12 96,35 96,81 56,104 16,81 16,35" fill="url(#bd2Teal)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" transform="translate(10, 6)" />
+      <polygon points="56,12 96,35 96,81 56,104 16,81 16,35" fill="url(#bd2Fill)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" />
+      <polygon points="56,30 78,43 78,73 56,86 34,73 34,43" fill="#FFFDF6" stroke="#2C1A0C" stroke-width="3.4" stroke-linejoin="round" />
+      <path d="M36 58 Q46 52 56 58 Q66 64 76 58 L76 72 L56 84 L36 72 Z" fill="url(#bd2Fill)" />
+      <path d="M34 27 Q56 15 78 27" stroke="#FFFCE6" stroke-width="3.6" stroke-linecap="round" opacity="0.9" />
+      <g transform="translate(86, -8) rotate(14)">
+        <ellipse cx="10" cy="8" rx="8" ry="4.5" transform="rotate(-24 10 8)" fill="#FFFFFF" stroke="#2C1A0C" stroke-width="1.9" />
+        <ellipse cx="20" cy="8" rx="8" ry="4.5" transform="rotate(22 20 8)" fill="#FFFFFF" stroke="#2C1A0C" stroke-width="1.9" />
+        <ellipse cx="15" cy="19" rx="12" ry="9.5" fill="#FFD858" stroke="#2C1A0C" stroke-width="2.4" />
+        <path d="M10.5 11 V27 M17 10.5 V27.5" stroke="#2C1A0C" stroke-width="3.2" stroke-linecap="round" />
+        <circle cx="22.5" cy="17.5" r="1.6" fill="#2C1A0C" />
+        <circle cx="21" cy="21.5" r="1.9" fill="#E86F5C" fill-opacity="0.55" />
+        <path d="M23 11 Q27 5 30 7" stroke="#2C1A0C" stroke-width="1.7" stroke-linecap="round" />
+        <circle cx="30" cy="7" r="1.7" fill="#2C1A0C" />
+      </g>
+    </g>
+  </g>
+</svg>

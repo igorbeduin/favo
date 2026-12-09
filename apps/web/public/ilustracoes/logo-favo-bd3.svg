@@ -1,0 +1,54 @@
+<svg viewBox="0 0 444 134" width="444" height="134" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bd3Fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE37A" />
+      <stop offset="52%" stop-color="#F0A219" />
+      <stop offset="100%" stop-color="#C46F05" />
+    </linearGradient>
+    <linearGradient id="bd3Teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#196A7E" />
+      <stop offset="100%" stop-color="#0B3B48" />
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(-4, 14)">
+    <!-- Trama de favos translúcidos entrelaçando F -> A -> V -> O -->
+    <polygon points="74,24 102,40 102,72 74,88 46,72 46,40" fill="#FBE3A1" fill-opacity="0.72" stroke="#C87E0F" stroke-width="2.4" stroke-linejoin="round" />
+    <polygon points="204,22 232,38 232,70 204,86 176,70 176,38" fill="#DCEEF2" fill-opacity="0.88" stroke="#0F4C5C" stroke-width="2.6" stroke-linejoin="round" />
+    <polygon points="204,35 219,44 219,62 204,71 189,62 189,44" fill="#F4B632" fill-opacity="0.65" />
+    <polygon points="312,28 340,44 340,76 312,92 284,76 284,44" fill="#FBE3A1" fill-opacity="0.72" stroke="#C87E0F" stroke-width="2.4" stroke-linejoin="round" />
+
+    <!-- Sombra tátil -->
+    <g transform="translate(4, 5)">
+      <path d="M16 104 V14 H82 L73 32 H38 V50 H71 L62 68 H38 V104 Z" fill="#2C1A0C" />
+      <path d="M84 104 L126 14 H148 L190 104 H166 L156 82 H118 L108 104 Z" fill="#2C1A0C" />
+      <path d="M214 14 H238 L266 78 L294 14 H318 L276 104 H256 Z" fill="#2C1A0C" />
+      <polygon points="368,10 412,35 412,83 368,108 324,83 324,35" fill="#2C1A0C" />
+    </g>
+
+    <!-- Letras 60° com recheio de mel e contorno expresso -->
+    <path d="M16 104 V14 H82 L73 32 H38 V50 H71 L62 68 H38 V104 Z" fill="url(#bd3Fill)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" />
+    <path d="M84 104 L126 14 H148 L190 104 H166 L156 82 H118 L108 104 Z M126 64 H148 L137 36 Z" fill="url(#bd3Fill)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" />
+    <polygon points="137,48 148,54 148,67 137,73 126,67 126,54" fill="url(#bd3Teal)" stroke="#2C1A0C" stroke-width="3" />
+    <path d="M214 14 H238 L266 78 L294 14 H318 L276 104 H256 Z" fill="url(#bd3Fill)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" />
+    <polygon points="368,10 412,35 412,83 368,108 324,83 324,35" fill="url(#bd3Fill)" stroke="#2C1A0C" stroke-width="4.2" stroke-linejoin="round" />
+    <polygon points="368,28 394,43 394,75 368,90 342,75 342,43" fill="#FFFDF6" stroke="#2C1A0C" stroke-width="3.5" stroke-linejoin="round" />
+    <path d="M344 59 Q356 52 368 59 Q380 66 392 59 L392 74 L368 88 L344 74 Z" fill="url(#bd3Fill)" />
+
+    <path d="M26 22 H68" stroke="#FFFCE6" stroke-width="3.5" stroke-linecap="round" opacity="0.88" />
+    <path d="M132 24 L118 56" stroke="#FFFCE6" stroke-width="3.2" stroke-linecap="round" opacity="0.85" />
+    <path d="M226 23 L241 56" stroke="#FFFCE6" stroke-width="3.2" stroke-linecap="round" opacity="0.85" />
+    <path d="M348 26 L368 15 L388 26" stroke="#FFFCE6" stroke-width="3.5" stroke-linecap="round" opacity="0.88" />
+
+    <g transform="translate(396, -10) rotate(14)">
+      <ellipse cx="10" cy="8" rx="8" ry="4.5" transform="rotate(-24 10 8)" fill="#FFFFFF" stroke="#2C1A0C" stroke-width="1.9" />
+      <ellipse cx="20" cy="8" rx="8" ry="4.5" transform="rotate(22 20 8)" fill="#FFFFFF" stroke="#2C1A0C" stroke-width="1.9" />
+      <ellipse cx="15" cy="19" rx="12" ry="9.5" fill="#FFD858" stroke="#2C1A0C" stroke-width="2.4" />
+      <path d="M10.5 11 V27 M17 10.5 V27.5" stroke="#2C1A0C" stroke-width="3.2" stroke-linecap="round" />
+      <circle cx="22.5" cy="17.5" r="1.6" fill="#2C1A0C" />
+      <circle cx="21" cy="21.5" r="1.9" fill="#E86F5C" fill-opacity="0.55" />
+      <path d="M23 11 Q27 5 30 7" stroke="#2C1A0C" stroke-width="1.7" stroke-linecap="round" />
+      <circle cx="30" cy="7" r="1.7" fill="#2C1A0C" />
+    </g>
+  </g>
+</svg>
