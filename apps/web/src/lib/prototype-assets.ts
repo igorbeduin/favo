@@ -49,17 +49,7 @@ export const IDENTITIES: readonly IdentityMeta[] = [
   },
 ];
 
-export type GroupIconKey =
-  | "hive"
-  | "cards"
-  | "dice"
-  | "cinema"
-  | "book"
-  | "drink"
-  | "sport"
-  | "esports"
-  | "picnic"
-  | "party";
+export type GroupIconKey = "cards" | "hive" | "bee" | "table" | "drink";
 
 export interface GroupIconDef {
   key: GroupIconKey;
@@ -67,77 +57,25 @@ export interface GroupIconDef {
 }
 
 export const GROUP_ICONS: readonly GroupIconDef[] = [
+  { key: "cards", label: "Cartas" },
   { key: "hive", label: "Colmeia" },
-  { key: "cards", label: "Magic" },
-  { key: "dice", label: "Tabuleiro" },
-  { key: "cinema", label: "Cinema" },
-  { key: "book", label: "Livro" },
-  { key: "drink", label: "Bar" },
-  { key: "sport", label: "Esporte" },
-  { key: "esports", label: "E-sports" },
-  { key: "picnic", label: "Piquenique" },
-  { key: "party", label: "Festa" },
+  { key: "bee", label: "Abelhas" },
+  { key: "table", label: "Mesa hex" },
+  { key: "drink", label: "Lanche" },
 ];
 
-export type CoverKey =
-  | "colmeia-mel"
-  | "mesa-jogos"
-  | "noite-cinema"
-  | "cafe-leitura"
-  | "brinde-bar"
-  | "parque-sol";
+export type CoverKey = "sofa-cartas" | "mesa-colmeia" | "noite-favo" | "conversa-favo";
 
 export interface CoverDef {
   key: CoverKey;
   label: string;
-  bg: string;
-  accentA: string;
-  accentB: string;
 }
 
 export const GROUP_COVERS: readonly CoverDef[] = [
-  {
-    key: "colmeia-mel",
-    label: "Favos de mel",
-    bg: "#FCE8B2",
-    accentA: "#D48806",
-    accentB: "#0F4C5C",
-  },
-  {
-    key: "mesa-jogos",
-    label: "Mesa de jogos",
-    bg: "#F9E2AE",
-    accentA: "#B86B00",
-    accentB: "#4A1942",
-  },
-  {
-    key: "noite-cinema",
-    label: "Sessão noturna",
-    bg: "#261E18",
-    accentA: "#F0B032",
-    accentB: "#6EA8FE",
-  },
-  {
-    key: "cafe-leitura",
-    label: "Café & leitura",
-    bg: "#F3E9D2",
-    accentA: "#A66000",
-    accentB: "#1B4D3E",
-  },
-  {
-    key: "brinde-bar",
-    label: "Mesa de bar",
-    bg: "#FBE5BA",
-    accentA: "#C47608",
-    accentB: "#2D3A4B",
-  },
-  {
-    key: "parque-sol",
-    label: "Parque ao sol",
-    bg: "#EAF0DF",
-    accentA: "#D99216",
-    accentB: "#1B4D3E",
-  },
+  { key: "sofa-cartas", label: "Sofá de cartas" },
+  { key: "mesa-colmeia", label: "Mesa hexagonal" },
+  { key: "noite-favo", label: "Sessão noturna" },
+  { key: "conversa-favo", label: "Bate-papo no favo" },
 ];
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -151,6 +89,30 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
     el.setAttribute(k, String(v));
   }
   return el;
+}
+
+export function cloneHiveScene(sceneId: string): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "hive-scene-wrap";
+  const tpl = document.getElementById(`scene-${sceneId}`) as HTMLTemplateElement | null;
+  if (tpl) {
+    wrap.append(tpl.content.cloneNode(true));
+  }
+  return wrap;
+}
+
+export function createCoverSvg(key: CoverKey, height = 126): HTMLElement {
+  const tpl = document.getElementById(`scene-cover-${key}`) as HTMLTemplateElement | null;
+  const fallback = document.getElementById("scene-cover-sofa-cartas") as HTMLTemplateElement | null;
+  const src = tpl ?? fallback;
+  const box = document.createElement("div");
+  box.style.width = "100%";
+  box.style.height = `${height}px`;
+  box.style.overflow = "hidden";
+  if (src) {
+    box.append(src.content.cloneNode(true));
+  }
+  return box;
 }
 
 export function createGroupIconSvg(key: GroupIconKey, size = 26): SVGSVGElement {
@@ -185,69 +147,52 @@ export function createGroupIconSvg(key: GroupIconKey, size = 26): SVGSVGElement 
         svgEl("polygon", { points: "20,14 23,17.5 20,21 17,17.5", fill: "currentColor" }),
       );
       break;
-    case "dice":
+    case "bee":
       svg.append(
-        svgEl("rect", { x: 6, y: 6, width: 20, height: 20, rx: 4, ...stroke }),
-        svgEl("circle", { cx: 11.5, cy: 11.5, r: 1.7, fill: "currentColor" }),
-        svgEl("circle", { cx: 20.5, cy: 11.5, r: 1.7, fill: "currentColor" }),
-        svgEl("circle", { cx: 16, cy: 16, r: 1.7, fill: "currentColor" }),
-        svgEl("circle", { cx: 11.5, cy: 20.5, r: 1.7, fill: "currentColor" }),
-        svgEl("circle", { cx: 20.5, cy: 20.5, r: 1.7, fill: "currentColor" }),
-      );
-      break;
-    case "cinema":
-      svg.append(
-        svgEl("rect", { x: 4, y: 7, width: 24, height: 18, rx: 3, ...stroke }),
-        svgEl("polygon", { points: "13,12 21,16 13,20", fill: "currentColor" }),
-      );
-      break;
-    case "book":
-      svg.append(
-        svgEl("path", {
-          d: "M5 8c3-1.5 7-1.5 11 1 4-2.5 8-2.5 11-1v16c-3-1.5-7-1.5-11 1-4-2.5-8-2.5-11-1V8Z",
+        svgEl("ellipse", {
+          cx: 13,
+          cy: 10,
+          rx: 4.5,
+          ry: 3,
+          fill: "var(--p-honey-soft)",
           ...stroke,
         }),
-        svgEl("line", { x1: 16, y1: 9, x2: 16, y2: 25, ...stroke }),
+        svgEl("ellipse", {
+          cx: 19,
+          cy: 10,
+          rx: 4.5,
+          ry: 3,
+          fill: "var(--p-honey-soft)",
+          ...stroke,
+        }),
+        svgEl("ellipse", {
+          cx: 16,
+          cy: 18,
+          rx: 8,
+          ry: 6.2,
+          fill: "var(--p-honey-soft)",
+          ...stroke,
+        }),
+        svgEl("line", { x1: 13, y1: 12.5, x2: 13, y2: 23.5, ...stroke }),
+        svgEl("line", { x1: 17, y1: 12, x2: 17, y2: 24, ...stroke }),
+        svgEl("circle", { cx: 21, cy: 17, r: 1.2, fill: "currentColor" }),
+      );
+      break;
+    case "table":
+      svg.append(
+        svgEl("polygon", {
+          points: "16,5 25,10 25,22 16,27 7,22 7,10",
+          fill: "var(--p-honey-soft)",
+          ...stroke,
+        }),
+        svgEl("rect", { x: 12.5, y: 11.5, width: 7, height: 9, rx: 1.5, ...stroke }),
       );
       break;
     case "drink":
       svg.append(
-        svgEl("path", { d: "M8 10h12v11a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V10Z", ...stroke }),
-        svgEl("path", { d: "M20 12h3a2.5 2.5 0 0 1 0 5h-3", ...stroke }),
-        svgEl("path", { d: "M9 10c0-2 2-3 4-2.5 1-1.5 4-1.5 5 0 1.5 0 2 1 2 2.5", ...stroke }),
-      );
-      break;
-    case "sport":
-      svg.append(
-        svgEl("circle", { cx: 16, cy: 16, r: 10.5, ...stroke }),
-        svgEl("path", {
-          d: "M9 9c3.5 3.5 3.5 10.5 0 14M23 9c-3.5 3.5-3.5 10.5 0 14M6 16h20",
-          ...stroke,
-        }),
-      );
-      break;
-    case "esports":
-      svg.append(
-        svgEl("rect", { x: 4, y: 10, width: 24, height: 13, rx: 6, ...stroke }),
-        svgEl("line", { x1: 11, y1: 14, x2: 11, y2: 19, ...stroke }),
-        svgEl("line", { x1: 8.5, y1: 16.5, x2: 13.5, y2: 16.5, ...stroke }),
-        svgEl("circle", { cx: 21, cy: 15, r: 1.3, fill: "currentColor" }),
-        svgEl("circle", { cx: 23.5, cy: 17.5, r: 1.3, fill: "currentColor" }),
-      );
-      break;
-    case "picnic":
-      svg.append(
-        svgEl("path", { d: "M6 15h20l-2.5 10h-15L6 15Z", ...stroke }),
-        svgEl("path", { d: "M10 15l6-8 6 8", ...stroke }),
-        svgEl("line", { x1: 12, y1: 19, x2: 20, y2: 19, ...stroke }),
-      );
-      break;
-    case "party":
-      svg.append(
-        svgEl("polygon", { points: "6,25 13,9 23,19", ...stroke }),
-        svgEl("circle", { cx: 22, cy: 8, r: 2, fill: "currentColor" }),
-        svgEl("circle", { cx: 26, cy: 13, r: 1.4, fill: "currentColor" }),
-        svgEl("circle", { cx: 16, cy: 6, r: 1.4, fill: "currentColor" }),
+        svgEl("path", { d: "M9 10h12v11a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V10Z", ...stroke }),
+        svgEl("path", { d: "M21 12h3a2.5 2.5 0 0 1 0 5h-3", ...stroke }),
+        svgEl("line", { x1: 15, y1: 10, x2: 18, y2: 5, ...stroke }),
       );
       break;
     default:
@@ -262,52 +207,6 @@ export function createGroupIconSvg(key: GroupIconKey, size = 26): SVGSVGElement 
       );
       break;
   }
-  return svg;
-}
-
-export function createCoverSvg(key: CoverKey, height = 74): SVGSVGElement {
-  const def = GROUP_COVERS.find((c) => c.key === key) ?? GROUP_COVERS[0];
-  const svg = svgEl("svg", {
-    viewBox: "0 0 360 120",
-    width: "100%",
-    height,
-    preserveAspectRatio: "xMidYMid slice",
-    "aria-hidden": "true",
-  });
-
-  svg.append(svgEl("rect", { x: 0, y: 0, width: 360, height: 120, fill: def.bg }));
-
-  // Padrão geométrico hexagonal autoral (colmeia artesanal, zero imagem de IA)
-  const hexes = [
-    [42, 32],
-    [106, 68],
-    [172, 26],
-    [238, 72],
-    [304, 34],
-    [336, 94],
-  ];
-  for (const [cx, cy] of hexes) {
-    const pts = Array.from({ length: 6 }, (_, i) => {
-      const angle = (Math.PI / 3) * i - Math.PI / 6;
-      return `${(cx + 28 * Math.cos(angle)).toFixed(1)},${(cy + 28 * Math.sin(angle)).toFixed(1)}`;
-    }).join(" ");
-    svg.append(
-      svgEl("polygon", {
-        points: pts,
-        fill: def.accentA,
-        "fill-opacity": 0.18,
-        stroke: def.accentB,
-        "stroke-opacity": 0.28,
-        "stroke-width": 1.6,
-      }),
-    );
-  }
-
-  // Faixa de destaque em cor auxiliar de contraste
-  svg.append(
-    svgEl("circle", { cx: 312, cy: 62, r: 34, fill: def.accentB, "fill-opacity": 0.16 }),
-    svgEl("circle", { cx: 56, cy: 96, r: 24, fill: def.accentA, "fill-opacity": 0.26 }),
-  );
   return svg;
 }
 
