@@ -18,7 +18,7 @@ export const IDENTITIES: readonly IdentityMeta[] = [
     primaryHex: "#A66000",
     honeyHex: "#E5A01D",
     accentHex: "#0F4C5C",
-    bgHex: "#FCF9F2",
+    bgHex: "#D4942A",
   },
   {
     key: "ocre-ameixa",
@@ -27,7 +27,7 @@ export const IDENTITIES: readonly IdentityMeta[] = [
     primaryHex: "#9E5A00",
     honeyHex: "#E8A825",
     accentHex: "#4A1942",
-    bgHex: "#FAF6F3",
+    bgHex: "#C98524",
   },
   {
     key: "ambar-floresta",
@@ -36,7 +36,7 @@ export const IDENTITIES: readonly IdentityMeta[] = [
     primaryHex: "#9C5B04",
     honeyHex: "#DF9E18",
     accentHex: "#1B4D3E",
-    bgHex: "#F6F7F1",
+    bgHex: "#CE942E",
   },
   {
     key: "colmeia-noturna",
@@ -45,7 +45,7 @@ export const IDENTITIES: readonly IdentityMeta[] = [
     primaryHex: "#F0B032",
     honeyHex: "#D98A12",
     accentHex: "#6EA8FE",
-    bgHex: "#15120E",
+    bgHex: "#2B1A08",
   },
 ];
 
