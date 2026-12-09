@@ -21,6 +21,7 @@ type Screen =
   | "create-meetup";
 type GroupTab = "meetup" | "reminders" | "chat" | "places";
 type ViewportMode = "mobile" | "mobile-320" | "desktop";
+type LogoStyle = "mel" | "bd1" | "bd2" | "bd3";
 type RsvpChoice = "going" | "maybe" | "not_going" | "pending";
 type PollKind = "place" | "date" | "time";
 
@@ -106,6 +107,7 @@ interface ProtoNotification {
 interface ProtoState {
   identity: IdentityKey;
   viewport: ViewportMode;
+  logoStyle: LogoStyle;
   screen: Screen;
   groupTab: GroupTab;
   createGroupStep: 1 | 2 | 3 | 4;
@@ -205,10 +207,12 @@ function buildMapLinks(place: ProtoPlace): { mapsUrl: string; wazeUrl: string } 
 function createInitialState(
   identity: IdentityKey = "mel-petroleo",
   viewport: ViewportMode = "mobile",
+  logoStyle: LogoStyle = "bd2",
 ): ProtoState {
   return {
     identity,
     viewport,
+    logoStyle,
     screen: "login",
     groupTab: "meetup",
     createGroupStep: 1,
@@ -225,7 +229,11 @@ function createInitialState(
   };
 }
 
-function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoState {
+function createDemoState(
+  identity: IdentityKey,
+  viewport: ViewportMode,
+  logoStyle: LogoStyle = "bd2",
+): ProtoState {
   const gId = "demo-group-1";
   const p1: ProtoPlace = {
     id: "p-ludo",
@@ -244,6 +252,7 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
   return {
     identity,
     viewport,
+    logoStyle,
     screen: "group",
     groupTab: "meetup",
     createGroupStep: 1,
@@ -394,6 +403,9 @@ function initPrototype(): void {
     const qVp = params.get("vp");
     const vp: ViewportMode =
       qVp === "desktop" ? "desktop" : qVp === "320" ? "mobile-320" : "mobile";
+    const qLogo = params.get("logo");
+    const logo: LogoStyle =
+      qLogo === "mel" || qLogo === "bd1" || qLogo === "bd2" || qLogo === "bd3" ? qLogo : "bd2";
     const qTela = params.get("tela");
 
     if (
@@ -402,7 +414,7 @@ function initPrototype(): void {
       qTela === "chat" ||
       qTela === "criar-encontro"
     ) {
-      const d = createDemoState(id, vp);
+      const d = createDemoState(id, vp, logo);
       if (qTela === "lembretes") d.groupTab = "reminders";
       if (qTela === "chat") d.groupTab = "chat";
       if (qTela === "criar-encontro") {
@@ -413,18 +425,18 @@ function initPrototype(): void {
     }
 
     if (qTela === "login") {
-      return createInitialState(id, vp);
+      return createInitialState(id, vp, logo);
     }
 
     if (qTela === "home-vazia") {
-      const fresh = createInitialState(id, vp);
+      const fresh = createInitialState(id, vp, logo);
       fresh.user = { name: "Igor", email: "igor@favo.app", provider: "google" };
       fresh.screen = "home";
       return fresh;
     }
 
     if (qTela === "criar-grupo") {
-      const fresh = createInitialState(id, vp);
+      const fresh = createInitialState(id, vp, logo);
       fresh.user = { name: "Igor", email: "igor@favo.app", provider: "google" };
       fresh.screen = "create-group";
       const step = Number(params.get("passo") || "1");
@@ -440,11 +452,16 @@ function initPrototype(): void {
         if (qVp === "desktop" || qVp === "mobile" || qVp === "320") {
           parsed.viewport = qVp === "320" ? "mobile-320" : qVp;
         }
+        if (qLogo === "mel" || qLogo === "bd1" || qLogo === "bd2" || qLogo === "bd3") {
+          parsed.logoStyle = qLogo;
+        } else if (!parsed.logoStyle) {
+          parsed.logoStyle = "bd2";
+        }
         return parsed;
       }
     } catch {}
 
-    return createInitialState(id, vp);
+    return createInitialState(id, vp, logo);
   })();
 
   // Rascunhos dos wizards
@@ -660,6 +677,9 @@ function initPrototype(): void {
     for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-set-identity]")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.setIdentity === state.identity));
     }
+    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-set-logo]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.setLogo === state.logoStyle));
+    }
     document
       .getElementById("btn-vp-mobile")
       ?.setAttribute("aria-pressed", String(state.viewport === "mobile"));
@@ -673,10 +693,8 @@ function initPrototype(): void {
 
   function makeFavoLogo(heightPx: number): HTMLImageElement {
     const img = el("img", "favo-wordmark");
-    img.src =
-      state.identity === "colmeia-noturna"
-        ? "/ilustracoes/logo-favo-mel-dark.svg"
-        : "/ilustracoes/logo-favo-mel.svg";
+    const suffix = state.identity === "colmeia-noturna" ? "-dark" : "";
+    img.src = `/ilustracoes/logo-favo-${state.logoStyle}${suffix}.svg`;
     img.alt = "Favo";
     img.style.height = `${heightPx}px`;
     return img;
@@ -2337,6 +2355,12 @@ function initPrototype(): void {
       render();
     });
   }
+  for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-set-logo]")) {
+    btn.addEventListener("click", () => {
+      state.logoStyle = btn.dataset.setLogo as LogoStyle;
+      render();
+    });
+  }
   document.getElementById("btn-vp-mobile")?.addEventListener("click", () => {
     state.viewport = "mobile";
     render();
@@ -2350,11 +2374,11 @@ function initPrototype(): void {
     render();
   });
   document.getElementById("btn-load-demo")?.addEventListener("click", () => {
-    state = createDemoState(state.identity, state.viewport);
+    state = createDemoState(state.identity, state.viewport, state.logoStyle);
     render();
   });
   document.getElementById("btn-reset-proto")?.addEventListener("click", () => {
-    state = createInitialState(state.identity, state.viewport);
+    state = createInitialState(state.identity, state.viewport, state.logoStyle);
     render();
   });
 
