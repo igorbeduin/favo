@@ -1124,7 +1124,7 @@
 }
 
 .group-cover-banner {
-  height: 126px;
+  height: 188px;
   background: var(--p-honey-soft);
   overflow: hidden;
 }
@@ -1440,7 +1440,7 @@
 }
 
 .proto-page[data-viewport="desktop"] .group-cover-banner {
-  height: 156px;
+  height: 230px;
   display: flex;
   justify-content: center;
   background-color: var(--p-honey-soft);

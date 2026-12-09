@@ -1716,7 +1716,7 @@ function initPrototype(): void {
       img.alt = group.name;
       banner.append(img);
     } else {
-      banner.append(createCoverSvg(group.coverKey, 126));
+      banner.append(createCoverSvg(group.coverKey, 188));
     }
     const inner = el("div", "group-hero-inner");
     const top = el("div", "group-hero-top");
