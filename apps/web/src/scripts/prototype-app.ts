@@ -5,6 +5,7 @@ import {
   type GroupIconKey,
   IDENTITIES,
   type IdentityKey,
+  cloneHiveScene,
   createCoverSvg,
   createGoogleIconSvg,
   createGroupIconSvg,
@@ -120,20 +121,20 @@ interface ProtoState {
   showPollCreator: boolean;
 }
 
-const STORAGE_KEY = "favo_mobile_first_proto_v2";
+const STORAGE_KEY = "favo_hive_proto_v3";
 const SUGGESTED_FRIENDS = ["Gabi", "Léo", "Rafa", "Bia", "Caio", "Mari"];
 const DISCOVERABLE_GROUPS = [
   {
     id: "disc-1",
-    name: "Commander Brasília",
-    description: "Mesas casuais de Magic toda sexta na Asa Norte.",
+    name: "Jogo de Cartas · Brasília",
+    description: "Mesas casuais de cartas toda sexta em sofás e mesas da Asa Norte.",
     iconKey: "cards" as GroupIconKey,
-    coverKey: "mesa-jogos" as CoverKey,
+    coverKey: "mesa-colmeia" as CoverKey,
     members: ["Léo", "Caio", "Rafa"],
     places: [
       {
         id: "dp-1",
-        nickname: "Loja da 308 Norte",
+        nickname: "Ludoteca da 308 Norte",
         locationInput: "https://maps.google.com/?q=-15.764,-47.882",
         isLink: true,
       },
@@ -141,33 +142,17 @@ const DISCOVERABLE_GROUPS = [
   },
   {
     id: "disc-2",
-    name: "Clube do Livro Café & Pauta",
-    description: "Um livro por mês com debate em cafés tranquilos.",
-    iconKey: "book" as GroupIconKey,
-    coverKey: "cafe-leitura" as CoverKey,
+    name: "Sofá de Cartas · Sudoeste",
+    description: "Baralhos, conversa boa e encontros leves de fim de semana.",
+    iconKey: "bee" as GroupIconKey,
+    coverKey: "conversa-favo" as CoverKey,
     members: ["Gabi", "Bia", "Mari"],
     places: [
       {
         id: "dp-2",
-        nickname: "Café da Livraria 204",
-        locationInput: "CLN 204 Bloco C — mesa grande nos fundos",
+        nickname: "Sala da Gabi",
+        locationInput: "QMSW 4 Bloco B — sofá hexagonal da sala",
         isLink: false,
-      },
-    ],
-  },
-  {
-    id: "disc-3",
-    name: "Cinema de Terça",
-    description: "Estreias legendadas e conversa pós-sessão no bar.",
-    iconKey: "cinema" as GroupIconKey,
-    coverKey: "noite-cinema" as CoverKey,
-    members: ["Rafa", "Gabi"],
-    places: [
-      {
-        id: "dp-3",
-        nickname: "Cine Brasília",
-        locationInput: "https://maps.google.com/?q=-15.819,-47.902",
-        isLink: true,
       },
     ],
   },
@@ -243,8 +228,8 @@ function createInitialState(
 function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoState {
   const gId = "demo-group-1";
   const p1: ProtoPlace = {
-    id: "p-bar",
-    nickname: "Bar do Drink Bom",
+    id: "p-ludo",
+    nickname: "Ludoteca da Asa Sul",
     locationInput: "https://maps.google.com/?q=-15.821,-47.901",
     isLink: true,
   };
@@ -273,16 +258,17 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
     groups: [
       {
         id: gId,
-        name: "Jogatina de Sábado",
-        description: "Magic, tabuleiros e conversa boa sem perder o lugar nem o horário.",
-        coverKey: "colmeia-mel",
+        name: "Noite de Cartas",
+        description:
+          "Jogo de cartas, sofá hexagonal e conversa boa sem perder o lugar nem o horário.",
+        coverKey: "sofa-cartas",
         customCoverDataUrl: null,
         iconKey: "cards",
         members: ["Igor", "Gabi", "Léo", "Rafa"],
-        places: [p1, p2],
+        places: [p2, p1],
         meetup: {
           id: "m-demo-1",
-          title: "Commander + Catan",
+          title: "Mesa de Jogo de Cartas",
           placeId: p2.id,
           dateIso: satIso,
           time: "19:00",
@@ -302,7 +288,7 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
             closed: false,
             options: [
               { id: "opt-1", label: "Manter: Casa do Léo", voters: ["Igor", "Léo"] },
-              { id: "opt-2", label: "Mudar: Bar do Drink Bom", voters: ["Gabi"] },
+              { id: "opt-2", label: "Mudar: Ludoteca da Asa Sul", voters: ["Gabi"] },
             ],
           },
         },
@@ -314,7 +300,13 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
             time: "18:10",
             done: false,
           },
-          { id: "rem-2", author: "Gabi", text: "Levar 1 deck reserva", time: "18:22", done: true },
+          {
+            id: "rem-2",
+            author: "Gabi",
+            text: "Levar 1 baralho reserva",
+            time: "18:22",
+            done: true,
+          },
         ],
         chat: [
           {
@@ -327,95 +319,16 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
           {
             id: "c-2",
             author: "Léo",
-            text: "Sexta tá ruim, mas sábado abro a mesa aqui.",
+            text: "Sexta tá ruim, mas sábado abro a mesa de cartas aqui.",
             time: "18:08",
             mine: false,
           },
           {
             id: "c-3",
             author: "Igor",
-            text: "Fechado! Já deixei o lugar e horário marcados.",
+            text: "Fechado! Já deixei o lugar e horário marcados no favo.",
             time: "18:12",
             mine: true,
-          },
-        ],
-      },
-      {
-        id: "demo-group-2",
-        name: "Bares & Piqueniques",
-        description: "Testar lugares novos e lembrar quais valem repetir.",
-        coverKey: "brinde-bar",
-        customCoverDataUrl: null,
-        iconKey: "drink",
-        members: ["Igor", "Gabi", "Bia"],
-        places: [p1],
-        meetup: null,
-        reminders: [
-          {
-            id: "rem-3",
-            author: "Bia",
-            text: "Levar canga se formos pro parque",
-            time: "Ontem",
-            done: false,
-          },
-        ],
-        chat: [
-          {
-            id: "c-4",
-            author: "Bia",
-            text: "Domingo de tarde faz sol?",
-            time: "Ontem",
-            mine: false,
-          },
-        ],
-      },
-      {
-        id: "demo-group-3",
-        name: "Clube do Livro · Asa Norte",
-        description: "Um capítulo por semana, café filtrado e conversa sem pressa.",
-        coverKey: "cafe-leitura",
-        customCoverDataUrl: null,
-        iconKey: "book",
-        members: ["Igor", "Mari", "Caio", "Bia"],
-        places: [
-          {
-            id: "pl-cafe",
-            nickname: "Café da 204 Norte",
-            locationInput: "https://maps.google.com/?q=CLN+204+Brasilia",
-            isLink: true,
-          },
-        ],
-        meetup: {
-          id: "mt-book",
-          title: "Discussão — Duna (Parte II)",
-          placeId: "pl-cafe",
-          dateIso: addDaysIso(5),
-          time: "17:30",
-          eventNotificationsEnabled: true,
-          members: [
-            { name: "Igor", rsvp: "going" },
-            { name: "Mari", rsvp: "going" },
-            { name: "Caio", rsvp: "maybe" },
-            { name: "Bia", rsvp: "going" },
-          ],
-          poll: null,
-        },
-        reminders: [
-          {
-            id: "rem-4",
-            author: "Mari",
-            text: "Trazer a passagem favorita marcada",
-            time: "Ontem",
-            done: false,
-          },
-        ],
-        chat: [
-          {
-            id: "c-5",
-            author: "Mari",
-            text: "Reservei a mesa grande perto da janela!",
-            time: "Ontem",
-            mine: false,
           },
         ],
       },
@@ -424,7 +337,7 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
       {
         id: "n-1",
         kind: "poll",
-        title: "Votação aberta em Jogatina de Sábado",
+        title: "Votação aberta em Noite de Cartas",
         body: "Gabi propôs votar troca de lugar (prazo: Hoje às 21:00).",
         time: "18:24",
         unread: true,
@@ -443,7 +356,7 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
         id: "n-3",
         kind: "event",
         title: "Encontro criado — todos notificados",
-        body: `Commander + Catan marcado para ${formatDatePt(satIso)} às 19:00.`,
+        body: `Mesa de Jogo de Cartas marcada para ${formatDatePt(satIso)} às 19:00.`,
         time: "18:00",
         unread: false,
         groupId: gId,
@@ -537,9 +450,19 @@ function initPrototype(): void {
   // Rascunhos dos wizards
   let draftGroupName = "";
   let draftGroupDesc = "";
-  let draftCover: CoverKey = "colmeia-mel";
+  let draftCover: CoverKey = "sofa-cartas";
   let draftCustomCover: string | null = null;
   let draftIcon: GroupIconKey = "cards";
+
+  function makeHexBadge(iconKey: GroupIconKey, iconSize = 24, boxSize = 56): HTMLElement {
+    const outer = el("div", "group-icon-badge");
+    outer.style.width = `${boxSize}px`;
+    outer.style.height = `${boxSize + 2}px`;
+    const inner = el("div", "group-icon-badge-inner");
+    inner.append(createGroupIconSvg(iconKey, iconSize));
+    outer.append(inner);
+    return outer;
+  }
   let draftMembers: string[] = ["Gabi", "Léo"];
   let draftPlaces: ProtoPlace[] = [];
 
@@ -896,7 +819,7 @@ function initPrototype(): void {
         if (tab.key === "create-group") {
           draftGroupName = "";
           draftGroupDesc = "";
-          draftCover = "colmeia-mel";
+          draftCover = "sofa-cartas";
           draftCustomCover = null;
           draftIcon = "cards";
           draftMembers = ["Gabi", "Léo"];
@@ -922,15 +845,16 @@ function initPrototype(): void {
     hero.style.borderColor = "var(--p-honey)";
     const brandRow = el("div", "row-between");
     const logo = el("div", "chip-row");
-    logo.append(createGroupIconSvg("hive", 30), el("strong", "", "Favo"));
+    logo.append(createGroupIconSvg("hive", 28), el("strong", "", "Favo"));
     brandRow.append(logo, el("span", "p-badge p-badge-accent", idMeta.name));
     hero.append(
       brandRow,
-      el("h1", "", "Encontros com amigos sem perder o lugar nem o horário."),
+      cloneHiveScene("login-hive"),
+      el("h1", "", "Sua colmeia para marcar jogo de cartas."),
       el(
         "p",
         "muted",
-        "Grupos, lugares com apelido e mapa, votação com prazo e lembretes separados do chat.",
+        "Abelhas no sofá hexagonal, lugares com apelido e mapa, votação com prazo e lembretes separados do chat.",
       ),
     );
 
@@ -1058,13 +982,15 @@ function initPrototype(): void {
 
     if (state.groups.length === 0) {
       const empty = el("section", "empty-box");
+      const emptyArt = cloneHiveScene("empty-hive");
+      emptyArt.className = "empty-scene-wrap";
       empty.append(
-        createGroupIconSvg("hive", 44),
-        el("h1", "", "Nenhum grupo ainda"),
+        emptyArt,
+        el("h1", "", "Seu sofá hexagonal está vazio"),
         el(
           "p",
           "muted",
-          "Crie seu primeiro grupo com seus amigos e salve os lugares onde vocês se encontram.",
+          "Crie seu primeiro favo de jogo de cartas, chame os amigos e salve os lugares favoritos.",
         ),
       );
       const createBtn = el(
@@ -1101,22 +1027,19 @@ function initPrototype(): void {
       for (const grp of filtered) {
         const card = el("article", "p-card group-hero-mobile");
         const cov = el("div", "group-cover-banner");
-        cov.style.height = "74px";
+        cov.style.height = "96px";
         if (grp.customCoverDataUrl) {
           const img = el("img");
           img.src = grp.customCoverDataUrl;
           img.alt = grp.name;
           cov.append(img);
         } else {
-          cov.append(createCoverSvg(grp.coverKey, 74));
+          cov.append(createCoverSvg(grp.coverKey, 96));
         }
 
         const inner = el("div", "group-hero-inner stack-sm");
         const top = el("div", "group-hero-top");
-        const ic = el("div", "group-icon-badge");
-        ic.style.width = "46px";
-        ic.style.height = "46px";
-        ic.append(createGroupIconSvg(grp.iconKey, 24));
+        const ic = makeHexBadge(grp.iconKey, 22, 48);
         top.append(
           ic,
           el(
@@ -1225,7 +1148,7 @@ function initPrototype(): void {
     input.type = "search";
     input.id = "mobile-search-tab";
     input.value = state.searchQuery;
-    input.placeholder = "Digite nome ou tema (Magic, Livro, Cinema...)";
+    input.placeholder = "Digite nome ou tema (Cartas, Sofá, Asa Norte...)";
     input.addEventListener("input", () => {
       state.searchQuery = input.value;
       render();
@@ -1310,32 +1233,31 @@ function initPrototype(): void {
       // Preview ao vivo do cartão do grupo
       const preview = el("div", "p-card group-hero-mobile");
       const banner = el("div", "group-cover-banner");
-      banner.style.height = "84px";
+      banner.style.height = "108px";
       if (draftCustomCover) {
         const img = el("img");
         img.src = draftCustomCover;
         img.alt = "Prévia da capa";
         banner.append(img);
       } else {
-        banner.append(createCoverSvg(draftCover, 84));
+        banner.append(createCoverSvg(draftCover, 108));
       }
       const prevInner = el("div", "group-hero-inner");
       const prevTop = el("div", "group-hero-top");
-      const badge = el("div", "group-icon-badge");
-      badge.append(createGroupIconSvg(draftIcon, 26));
+      const badge = makeHexBadge(draftIcon, 24, 52);
       prevTop.append(badge, el("span", "p-badge", "Prévia"));
-      prevInner.append(prevTop, el("strong", "", draftGroupName.trim() || "Seu novo grupo"));
+      prevInner.append(prevTop, el("strong", "", draftGroupName.trim() || "Seu novo favo"));
       preview.append(banner, prevInner);
       body.append(preview);
 
       const card = el("section", "p-card stack-sm");
-      card.append(el("h2", "", "Escolha uma capa"));
+      card.append(el("h2", "", "Escolha uma cena da colmeia"));
       const covGrid = el("div", "cover-picker-grid");
       for (const cov of GROUP_COVERS) {
         const btn = el("button", "cover-option");
         btn.type = "button";
         btn.setAttribute("aria-pressed", String(!draftCustomCover && draftCover === cov.key));
-        btn.append(createCoverSvg(cov.key, 52), el("span", "", cov.label));
+        btn.append(createCoverSvg(cov.key, 66), el("span", "", cov.label));
         btn.addEventListener("click", () => {
           draftCover = cov.key;
           draftCustomCover = null;
@@ -1794,13 +1716,12 @@ function initPrototype(): void {
       img.alt = group.name;
       banner.append(img);
     } else {
-      banner.append(createCoverSvg(group.coverKey, 102));
+      banner.append(createCoverSvg(group.coverKey, 126));
     }
     const inner = el("div", "group-hero-inner");
     const top = el("div", "group-hero-top");
-    const badge = el("div", "group-icon-badge");
-    badge.append(createGroupIconSvg(group.iconKey, 26));
-    top.append(badge, el("span", "p-badge", `${group.members.length} pessoas`));
+    const badge = makeHexBadge(group.iconKey, 25, 56);
+    top.append(badge, el("span", "p-badge", `🐝 ${group.members.length} na colmeia`));
     inner.append(
       top,
       el("h1", "", group.name),
@@ -1856,13 +1777,15 @@ function initPrototype(): void {
 
       if (!group.meetup) {
         const empty = el("section", "empty-box");
+        const emptyArt = cloneHiveScene("empty-hive");
+        emptyArt.className = "empty-scene-wrap";
         empty.append(
-          createGroupIconSvg(group.iconKey, 40),
-          el("h2", "", "Nenhum encontro marcado"),
+          emptyArt,
+          el("h2", "", "Mesa de cartas ainda vazia"),
           el(
             "p",
             "muted",
-            "Escolha o lugar, o dia e o horário. Todos do grupo recebem notificação na hora.",
+            "Escolha o lugar, o dia e o horário. Todas as abelhas do grupo recebem notificação na hora.",
           ),
         );
         const btn = el("button", "p-btn p-btn-primary p-btn-block", "+ Criar encontro");
@@ -1952,7 +1875,13 @@ function initPrototype(): void {
           pending: "pendente",
         };
         for (const m of mt.members) {
-          statuses.append(el("span", "p-badge", `${m.name}: ${labels[m.rsvp]}`));
+          const seat = el("span", "bee-seat-chip");
+          seat.dataset.rsvp = m.rsvp;
+          seat.append(
+            el("span", "bee-seat-hex", m.name.slice(0, 1).toUpperCase()),
+            el("span", "", `${m.name}: ${labels[m.rsvp]}`),
+          );
+          statuses.append(seat);
         }
         card.append(el("strong", "", "Você vai?"), rsvpGrid, statuses);
 
