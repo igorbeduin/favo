@@ -369,6 +369,56 @@ function createDemoState(identity: IdentityKey, viewport: ViewportMode): ProtoSt
           },
         ],
       },
+      {
+        id: "demo-group-3",
+        name: "Clube do Livro · Asa Norte",
+        description: "Um capítulo por semana, café filtrado e conversa sem pressa.",
+        coverKey: "cafe-leitura",
+        customCoverDataUrl: null,
+        iconKey: "book",
+        members: ["Igor", "Mari", "Caio", "Bia"],
+        places: [
+          {
+            id: "pl-cafe",
+            nickname: "Café da 204 Norte",
+            locationInput: "https://maps.google.com/?q=CLN+204+Brasilia",
+            isLink: true,
+          },
+        ],
+        meetup: {
+          id: "mt-book",
+          title: "Discussão — Duna (Parte II)",
+          placeId: "pl-cafe",
+          dateIso: addDaysIso(5),
+          time: "17:30",
+          eventNotificationsEnabled: true,
+          members: [
+            { name: "Igor", rsvp: "going" },
+            { name: "Mari", rsvp: "going" },
+            { name: "Caio", rsvp: "maybe" },
+            { name: "Bia", rsvp: "going" },
+          ],
+          poll: null,
+        },
+        reminders: [
+          {
+            id: "rem-4",
+            author: "Mari",
+            text: "Trazer a passagem favorita marcada",
+            time: "Ontem",
+            done: false,
+          },
+        ],
+        chat: [
+          {
+            id: "c-5",
+            author: "Mari",
+            text: "Reservei a mesa grande perto da janela!",
+            time: "Ontem",
+            mine: false,
+          },
+        ],
+      },
     ],
     notifications: [
       {
@@ -499,10 +549,19 @@ function initPrototype(): void {
   let draftMeetupTime = "19:00";
   let showInlineNewPlace = false;
 
+  let toastTimer: number | null = null;
+  let lastRouteKey = "";
+  let scrollToBottomNext = false;
+  let scrollAbort: AbortController | null = null;
+
   function persist(): void {
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {}
+  }
+
+  function routeKey(): string {
+    return `${state.screen}:${state.groupTab}:${state.createGroupStep}:${state.createMeetupStep}:${state.activeGroupId ?? ""}`;
   }
 
   function pushNotification(
@@ -521,6 +580,151 @@ function initPrototype(): void {
       groupId,
     });
     state.toast = `${title} — ${body}`;
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      state.toast = null;
+      toastTimer = null;
+      const b = mount.querySelector(".ios-push-banner");
+      if (b) b.remove();
+    }, 4500);
+  }
+
+  function updatePhoneScale(): void {
+    const sizer = document.getElementById("device-sizer");
+    const chassis = document.getElementById("device-chassis");
+    if (!sizer || !chassis) return;
+    if (state.viewport === "desktop" || window.innerWidth <= 520) {
+      chassis.style.removeProperty("--phone-scale");
+      sizer.style.removeProperty("height");
+      return;
+    }
+    const naturalH = state.viewport === "mobile-320" ? 700 : 868;
+    const barH = root.querySelector(".studio-bar")?.getBoundingClientRect().height ?? 56;
+    const availH = Math.max(460, window.innerHeight - barH - 26);
+    const scale = Math.min(1, availH / naturalH);
+    chassis.style.setProperty("--phone-scale", scale.toFixed(4));
+    sizer.style.height = `${Math.ceil(naturalH * scale)}px`;
+  }
+
+  function syncIosChrome(tone: "surface" | "bg"): void {
+    const sb = document.getElementById("ios-statusbar");
+    const hi = document.getElementById("ios-home-indicator");
+    const clk = document.getElementById("ios-clock");
+    if (sb) sb.dataset.tone = tone;
+    if (hi) hi.dataset.tone = tone;
+    if (clk) clk.textContent = nowTime();
+  }
+
+  document.getElementById("ios-statusbar")?.addEventListener("click", () => {
+    mount.querySelector<HTMLElement>(".mobile-body")?.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  function enhanceMobileScroll(body: HTMLElement): void {
+    scrollAbort?.abort();
+    scrollAbort = new AbortController();
+    const { signal } = scrollAbort;
+
+    const thumb = el("div", "ios-scroll-thumb");
+    thumb.setAttribute("aria-hidden", "true");
+    mount.append(thumb);
+
+    let hideTimer: number | null = null;
+    const syncThumb = (show: boolean): void => {
+      const sh = body.scrollHeight;
+      const ch = body.clientHeight;
+      if (sh <= ch + 4) {
+        thumb.dataset.visible = "false";
+        return;
+      }
+      const trackTop = body.offsetTop + 6;
+      const trackH = Math.max(40, ch - 12);
+      const thumbH = Math.max(28, (ch / sh) * trackH);
+      const maxScroll = sh - ch;
+      const ratio = maxScroll > 0 ? body.scrollTop / maxScroll : 0;
+      const top = trackTop + ratio * (trackH - thumbH);
+      thumb.style.height = `${Math.round(thumbH)}px`;
+      thumb.style.transform = `translateY(${Math.round(top)}px)`;
+      if (show) {
+        thumb.dataset.visible = "true";
+        if (hideTimer !== null) window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => {
+          thumb.dataset.visible = "false";
+        }, 650);
+      }
+    };
+
+    body.addEventListener("scroll", () => syncThumb(true), { passive: true });
+    requestAnimationFrame(() => syncThumb(false));
+
+    // Simulação de toque (arrastar para rolar com inércia usando o mouse no simulador)
+    if (state.viewport === "desktop") return;
+    let down = false;
+    let dragged = false;
+    let startY = 0;
+    let startScroll = 0;
+    let lastY = 0;
+    let lastTs = 0;
+    let velocity = 0;
+    let rafId = 0;
+
+    body.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+      const target = ev.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, option")) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      down = true;
+      dragged = false;
+      startY = ev.clientY;
+      lastY = ev.clientY;
+      lastTs = performance.now();
+      startScroll = body.scrollTop;
+      velocity = 0;
+    });
+
+    const onMove = (ev: PointerEvent): void => {
+      if (!down) return;
+      const dy = ev.clientY - startY;
+      if (!dragged && Math.abs(dy) > 6) {
+        dragged = true;
+        body.dataset.dragging = "true";
+      }
+      if (!dragged) return;
+      const now = performance.now();
+      const dt = Math.max(8, now - lastTs);
+      velocity = (lastY - ev.clientY) / dt;
+      lastY = ev.clientY;
+      lastTs = now;
+      body.scrollTop = startScroll - dy;
+    };
+
+    const onUp = (): void => {
+      if (!down) return;
+      down = false;
+      delete body.dataset.dragging;
+      if (!dragged) return;
+      const suppressClick = (e: MouseEvent): void => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      body.addEventListener("click", suppressClick, { capture: true, once: true });
+      window.setTimeout(
+        () => body.removeEventListener("click", suppressClick, { capture: true }),
+        60,
+      );
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let v = Math.max(-2.2, Math.min(2.2, velocity)) * 16;
+      const step = (): void => {
+        if (Math.abs(v) < 0.35) return;
+        body.scrollTop += v;
+        v *= 0.92;
+        rafId = requestAnimationFrame(step);
+      };
+      rafId = requestAnimationFrame(step);
+    };
+
+    window.addEventListener("pointermove", onMove, { signal });
+    window.addEventListener("pointerup", onUp, { signal });
   }
 
   function activeGroup(): ProtoGroup | null {
@@ -580,63 +784,90 @@ function initPrototype(): void {
     return bar;
   }
 
+  function appendNotificationItems(container: HTMLElement, limit?: number): void {
+    const items = limit ? state.notifications.slice(0, limit) : state.notifications;
+    if (items.length === 0) {
+      container.append(el("p", "muted", "Nenhuma notificação ainda."));
+      return;
+    }
+    for (const n of items) {
+      const item = el("div", "notif-item");
+      item.dataset.unread = String(n.unread);
+      const info = el("div");
+      info.append(el("strong", "", n.title), el("p", "muted", n.body));
+      const right = el("div", "stack-sm");
+      right.style.alignItems = "flex-end";
+      right.append(el("small", "muted", n.time));
+      if (n.groupId) {
+        const go = el("button", "p-btn p-btn-secondary p-btn-sm", "Abrir");
+        go.type = "button";
+        go.addEventListener("click", () => {
+          n.unread = false;
+          state.activeGroupId = n.groupId ?? null;
+          state.screen = "group";
+          state.notifOpen = false;
+          render();
+        });
+        right.append(go);
+      }
+      item.append(info, right);
+      container.append(item);
+    }
+  }
+
   function renderNotificationSheet(): HTMLElement | null {
     if (!state.notifOpen) return null;
+    const backdrop = el("div", "ios-sheet-backdrop");
+    backdrop.addEventListener("click", (ev) => {
+      if (ev.target === backdrop) {
+        state.notifOpen = false;
+        render();
+      }
+    });
+
     const sheet = el("section", "notif-sheet");
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-label", "Notificações");
+    sheet.append(el("div", "sheet-handle"));
+
     const head = el("div", "row-between");
     head.append(el("strong", "", "Notificações"));
-    const readAll = el("button", "p-btn p-btn-secondary p-btn-sm", "Limpar não lidas");
+    const actions = el("div", "chip-row");
+    const readAll = el("button", "p-btn p-btn-secondary p-btn-sm", "Limpar");
     readAll.type = "button";
     readAll.addEventListener("click", () => {
       for (const n of state.notifications) n.unread = false;
       render();
     });
-    head.append(readAll);
+    const close = el("button", "p-btn p-btn-secondary p-btn-sm", "Fechar");
+    close.type = "button";
+    close.addEventListener("click", () => {
+      state.notifOpen = false;
+      render();
+    });
+    actions.append(readAll, close);
+    head.append(actions);
     sheet.append(head);
-
-    if (state.notifications.length === 0) {
-      sheet.append(el("p", "muted", "Nenhuma notificação ainda."));
-    } else {
-      for (const n of state.notifications.slice(0, 5)) {
-        const item = el("div", "notif-item");
-        item.dataset.unread = String(n.unread);
-        const info = el("div");
-        info.append(el("strong", "", n.title), el("p", "muted", n.body));
-        const right = el("div", "stack-sm");
-        right.style.alignItems = "flex-end";
-        right.append(el("small", "muted", n.time));
-        if (n.groupId) {
-          const go = el("button", "p-btn p-btn-secondary p-btn-sm", "Abrir");
-          go.type = "button";
-          go.addEventListener("click", () => {
-            n.unread = false;
-            state.activeGroupId = n.groupId ?? null;
-            state.screen = "group";
-            state.notifOpen = false;
-            render();
-          });
-          right.append(go);
-        }
-        item.append(info, right);
-        sheet.append(item);
-      }
-    }
-    return sheet;
+    appendNotificationItems(sheet, 6);
+    backdrop.append(sheet);
+    return backdrop;
   }
 
-  function renderToast(): HTMLElement | null {
+  function renderPushBanner(): HTMLElement | null {
     if (!state.toast) return null;
-    const t = el("div", "proto-toast");
-    t.setAttribute("role", "status");
-    t.append(el("span", "", state.toast));
+    const b = el("div", "ios-push-banner");
+    b.setAttribute("role", "status");
+    const left = el("div", "chip-row");
+    left.style.flexWrap = "nowrap";
+    left.append(createGroupIconSvg("hive", 22), el("span", "", state.toast));
     const ok = el("button", "p-btn p-btn-secondary p-btn-sm", "Ok");
     ok.type = "button";
     ok.addEventListener("click", () => {
       state.toast = null;
       render();
     });
-    t.append(ok);
-    return t;
+    b.append(left, ok);
+    return b;
   }
 
   function renderBottomNav(): HTMLElement {
@@ -804,8 +1035,6 @@ function initPrototype(): void {
   // TELA 2: HOME (MEUS GRUPOS + BUSCA RÁPIDA + ESTADO VAZIO)
   function renderHomeBody(): HTMLElement {
     const body = el("div", "mobile-body");
-    const toast = renderToast();
-    if (toast) body.append(toast);
 
     // Busca rápida no topo
     const searchInput = el("input", "p-input");
@@ -1024,34 +1253,7 @@ function initPrototype(): void {
     });
     head.append(clearBtn);
     body.append(head);
-
-    if (state.notifications.length === 0) {
-      body.append(el("p", "muted", "Nenhuma notificação por enquanto."));
-      return body;
-    }
-
-    for (const n of state.notifications) {
-      const item = el("div", "notif-item");
-      item.dataset.unread = String(n.unread);
-      const info = el("div");
-      info.append(el("strong", "", n.title), el("p", "muted", n.body));
-      const right = el("div", "stack-sm");
-      right.style.alignItems = "flex-end";
-      right.append(el("small", "muted", n.time));
-      if (n.groupId) {
-        const btn = el("button", "p-btn p-btn-secondary p-btn-sm", "Abrir");
-        btn.type = "button";
-        btn.addEventListener("click", () => {
-          n.unread = false;
-          state.activeGroupId = n.groupId ?? null;
-          state.screen = "group";
-          render();
-        });
-        right.append(btn);
-      }
-      item.append(info, right);
-      body.append(item);
-    }
+    appendNotificationItems(body);
     return body;
   }
 
@@ -1582,8 +1784,6 @@ function initPrototype(): void {
   function renderGroupMobile(group: ProtoGroup): { body: HTMLElement; footer: HTMLElement | null } {
     const body = el("div", "mobile-body");
     const myName = state.user?.name ?? "Igor";
-    const toast = renderToast();
-    if (toast) body.append(toast);
 
     // Compact Hero
     const hero = el("section", "p-card group-hero-mobile");
@@ -2012,6 +2212,7 @@ function initPrototype(): void {
         qBtn.type = "button";
         qBtn.addEventListener("click", () => {
           group.chat.push({ id: uid("m"), author: myName, text: qr, time: nowTime(), mine: true });
+          scrollToBottomNext = true;
           render();
         });
         quick.append(qBtn);
@@ -2032,6 +2233,7 @@ function initPrototype(): void {
         const text = inp.value.trim();
         if (!text) return;
         group.chat.push({ id: uid("m"), author: myName, text, time: nowTime(), mine: true });
+        scrollToBottomNext = true;
         render();
       });
       footer = chatFooter;
@@ -2099,36 +2301,42 @@ function initPrototype(): void {
   }
 
   function render(): void {
+    const prevScroller = mount.querySelector<HTMLElement>(".mobile-body");
+    const prevScrollTop = prevScroller?.scrollTop ?? 0;
+    const nextRoute = routeKey();
+    const sameRoute = nextRoute === lastRouteKey;
+    lastRouteKey = nextRoute;
+
     syncStudioChrome();
+    updatePhoneScale();
     persist();
     clear(mount);
 
-    if (state.screen === "login" || !state.user) {
-      mount.append(renderLoginScreen());
-      return;
-    }
+    let bodyNode: HTMLElement;
 
-    if (state.screen === "create-group") {
+    if (state.screen === "login" || !state.user) {
+      syncIosChrome("bg");
+      bodyNode = renderLoginScreen();
+      mount.append(bodyNode);
+    } else if (state.screen === "create-group") {
+      syncIosChrome("surface");
       mount.append(
         renderMobileTopBar("Novo grupo", () => {
           state.screen = "home";
           render();
         }),
       );
-      const sheet = renderNotificationSheet();
-      if (sheet) mount.append(sheet);
       const { body, footer } = renderCreateGroupWizard();
+      bodyNode = body;
       mount.append(body, footer);
-      return;
-    }
-
-    if (state.screen === "create-meetup") {
+    } else if (state.screen === "create-meetup") {
       const grp = activeGroup();
       if (!grp) {
         state.screen = "home";
         render();
         return;
       }
+      syncIosChrome("surface");
       mount.append(
         renderMobileTopBar("Novo encontro", () => {
           state.screen = "group";
@@ -2136,42 +2344,52 @@ function initPrototype(): void {
         }),
       );
       const { body, footer } = renderCreateMeetupWizard(grp);
+      bodyNode = body;
       mount.append(body, footer);
-      return;
-    }
-
-    if (state.screen === "group") {
+    } else if (state.screen === "group") {
       const grp = activeGroup();
       if (!grp) {
         state.screen = "home";
         render();
         return;
       }
+      syncIosChrome("surface");
       mount.append(
         renderMobileTopBar(grp.name, () => {
           state.screen = "home";
           render();
         }),
       );
-      const sheet = renderNotificationSheet();
-      if (sheet) mount.append(sheet);
       const { body, footer } = renderGroupMobile(grp);
-      mount.append(body);
-      mount.append(footer ?? renderBottomNav());
-      return;
+      bodyNode = body;
+      mount.append(body, footer ?? renderBottomNav());
+    } else {
+      syncIosChrome("surface");
+      mount.append(renderMobileTopBar());
+      if (state.screen === "search") bodyNode = renderSearchBody();
+      else if (state.screen === "notifications") bodyNode = renderNotificationsBody();
+      else bodyNode = renderHomeBody();
+      mount.append(bodyNode, renderBottomNav());
     }
 
-    // Home, Search, Notifications
-    mount.append(renderMobileTopBar());
+    const pushBanner = renderPushBanner();
+    if (pushBanner) mount.append(pushBanner);
     const sheet = renderNotificationSheet();
     if (sheet) mount.append(sheet);
 
-    if (state.screen === "search") mount.append(renderSearchBody());
-    else if (state.screen === "notifications") mount.append(renderNotificationsBody());
-    else mount.append(renderHomeBody());
+    enhanceMobileScroll(bodyNode);
 
-    mount.append(renderBottomNav());
+    if (scrollToBottomNext) {
+      scrollToBottomNext = false;
+      requestAnimationFrame(() => {
+        bodyNode.scrollTo({ top: bodyNode.scrollHeight, behavior: "smooth" });
+      });
+    } else if (sameRoute && prevScrollTop > 0) {
+      bodyNode.scrollTop = prevScrollTop;
+    }
   }
+
+  window.addEventListener("resize", updatePhoneScale);
 
   // Controles do estúdio
   for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-set-identity]")) {

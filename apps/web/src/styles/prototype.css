@@ -197,34 +197,210 @@
   border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-/* Palco Mobile-First (por padrão moldura de smartphone 390px centrada com scroll interno) */
+/* Palco Simulador iPhone 14 (390×844 exato com chassi físico e escala inteligente) */
 .proto-stage {
-  padding: 0.9rem 0.75rem 1.25rem;
+  padding: 0.85rem 0.75rem 1.15rem;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
+  overflow-x: hidden;
+}
+
+.device-sizer {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.device-chassis {
+  position: relative;
+  padding: 12px;
+  border-radius: 56px;
+  background: linear-gradient(155deg, #322c26 0%, #171411 45%, #2b251f 100%);
+  box-shadow: 0 28px 65px rgba(15, 12, 8, 0.34), 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 0 0 1.5px
+    rgba(255, 245, 225, 0.16), inset 0 0 0 4px #0d0b09;
+  transform-origin: top center;
+  transform: scale(var(--phone-scale, 1));
+}
+
+.hw-btn {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4b433a, #1d1915, #443c34);
+  pointer-events: none;
+}
+
+.hw-mute {
+  left: -3px;
+  top: 112px;
+  height: 28px;
+}
+
+.hw-vol-up {
+  left: -3px;
+  top: 162px;
+  height: 52px;
+}
+
+.hw-vol-down {
+  left: -3px;
+  top: 226px;
+  height: 52px;
+}
+
+.hw-power {
+  right: -3px;
+  top: 184px;
+  height: 76px;
 }
 
 .phone-frame {
-  width: 100%;
-  max-width: 390px;
-  height: min(812px, calc(100dvh - 78px));
-  min-height: 600px;
+  width: 390px;
+  height: 844px;
   background: var(--p-bg);
   color: var(--p-ink);
-  border: 2px solid var(--p-border);
-  border-radius: 32px;
+  border-radius: 44px;
   overflow: hidden;
-  box-shadow: 0 22px 54px rgba(15, 12, 8, 0.22);
   display: flex;
   flex-direction: column;
   position: relative;
+  user-select: none;
+}
+
+.phone-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.proto-page[data-viewport="desktop"] .phone-screen {
+  overflow: visible;
+}
+
+.phone-frame input,
+.phone-frame textarea {
+  user-select: text;
+}
+
+.proto-page[data-viewport="mobile-320"] .device-chassis {
+  border-radius: 42px;
+  padding: 10px;
 }
 
 .proto-page[data-viewport="mobile-320"] .phone-frame {
-  max-width: 320px;
-  border-radius: 24px;
+  width: 320px;
+  height: 680px;
+  border-radius: 32px;
 }
 
+/* Barra de status iOS (iPhone 14 · 47px com notch e ícones) */
+.ios-statusbar {
+  flex-shrink: 0;
+  height: 47px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--p-surface);
+  color: var(--p-ink);
+  position: relative;
+  z-index: 30;
+  cursor: pointer;
+}
+
+.ios-statusbar[data-tone="bg"] {
+  background: var(--p-bg);
+}
+
+.ios-time {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  height: 28px;
+  background: #0d0b09;
+  border-radius: 0 0 18px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.ios-notch-speaker {
+  width: 46px;
+  height: 4px;
+  border-radius: 99px;
+  background: #26221e;
+}
+
+.ios-notch-cam {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: radial-gradient(circle at 35% 35%, #3b4b63, #12151a 70%);
+}
+
+.ios-status-icons {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Indicador Home iOS (22px na base) */
+.ios-home-indicator {
+  flex-shrink: 0;
+  height: 22px;
+  background: var(--p-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.ios-home-indicator[data-tone="bg"] {
+  background: var(--p-bg);
+}
+
+.ios-home-pill {
+  width: 134px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--p-ink);
+  opacity: 0.82;
+}
+
+/* Indicador de scroll estilo iOS (fino, flutuante, some quando parado) */
+.ios-scroll-thumb {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  width: 3.5px;
+  border-radius: 999px;
+  background: var(--p-ink);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 35;
+  transition: opacity 220ms ease;
+}
+
+.ios-scroll-thumb[data-visible="true"] {
+  opacity: 0.34;
+}
+
+/* Modo Desktop adaptativo (sem chassi físico nem notch) */
 .proto-page[data-viewport="desktop"] {
   background: var(--p-bg);
 }
@@ -233,17 +409,36 @@
   padding: 1rem 1rem 3rem;
 }
 
+.proto-page[data-viewport="desktop"] .device-chassis {
+  padding: 0;
+  border-radius: var(--p-radius-card);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  width: 100%;
+  max-width: 960px;
+}
+
+.proto-page[data-viewport="desktop"] .hw-btn,
+.proto-page[data-viewport="desktop"] .ios-statusbar,
+.proto-page[data-viewport="desktop"] .ios-home-indicator,
+.proto-page[data-viewport="desktop"] .ios-scroll-thumb {
+  display: none;
+}
+
 .proto-page[data-viewport="desktop"] .phone-frame {
+  width: 100%;
   max-width: 960px;
   height: auto;
   min-height: calc(100dvh - 96px);
   overflow: visible;
   border-radius: var(--p-radius-card);
-  border-width: var(--p-border-w);
+  border: var(--p-border-w) solid var(--p-border);
   box-shadow: var(--p-shadow);
+  user-select: auto;
 }
 
-/* Em telas reais <= 520px, barra do estúdio vira faixa rolável compacta e o app ocupa 100% da altura */
+/* Em telas reais <= 520px, sem chassi simulado: app ocupa 100% do celular real */
 @media (max-width: 520px) {
   .studio-bar {
     padding: 0.38rem 0.55rem;
@@ -278,9 +473,30 @@
     padding: 0;
   }
 
+  .device-sizer {
+    height: auto !important;
+  }
+
+  .device-chassis {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none !important;
+    width: 100%;
+  }
+
+  .hw-btn,
+  .ios-statusbar,
+  .ios-home-indicator,
+  .ios-scroll-thumb {
+    display: none !important;
+  }
+
   .phone-frame {
+    width: 100% !important;
     max-width: 100% !important;
-    height: calc(100dvh - 46px);
+    height: calc(100dvh - 46px) !important;
     min-height: calc(100dvh - 46px);
     border: 0 !important;
     border-radius: 0 !important;
@@ -358,16 +574,31 @@
   color: var(--p-ink-muted);
 }
 
-/* Área principal rolável do app */
+/* Área principal rolável do app (sem barra feia de desktop; suporta drag-scroll estilo toque) */
 .mobile-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 0.9rem 0.9rem 1.25rem;
+  scrollbar-width: none;
+  padding: 0.85rem 0.9rem 1.35rem;
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+  cursor: grab;
+}
+
+.mobile-body::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-body[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.proto-page[data-viewport="desktop"] .mobile-body {
+  cursor: auto;
 }
 
 .mobile-body > * {
@@ -451,8 +682,11 @@
   transition: width 160ms ease;
 }
 
-/* Abas segmentadas mobile dentro da sala do grupo */
+/* Abas segmentadas mobile dentro da sala do grupo (fixam no topo ao rolar!) */
 .seg-tabs {
+  position: sticky;
+  top: -0.25rem;
+  z-index: 14;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.25rem;
@@ -460,6 +694,7 @@
   border-radius: var(--p-radius-control);
   background: var(--p-surface-2);
   border: var(--p-border-w) solid var(--p-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .seg-tab {
@@ -672,7 +907,44 @@
   resize: vertical;
 }
 
-/* Toast e Gaveta de Notificações */
+/* Push Banner flutuante estilo iOS e Sheet modal de Notificações */
+.ios-push-banner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 48;
+  padding: 0.7rem 0.82rem;
+  border-radius: 16px;
+  border: 1.5px solid var(--p-honey);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  animation: iosBannerIn 220ms ease;
+}
+
+.proto-page[data-viewport="desktop"] .ios-push-banner {
+  position: sticky;
+  top: 8px;
+  margin: 0.65rem 1rem 0;
+}
+
+@keyframes iosBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .proto-toast {
   padding: 0.65rem 0.85rem;
   border-radius: var(--p-radius-control);
@@ -687,13 +959,63 @@
   gap: 0.5rem;
 }
 
+.ios-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  background: rgba(12, 10, 8, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: iosFadeIn 160ms ease;
+}
+
+@keyframes iosFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .notif-sheet {
   background: var(--p-surface);
-  border-bottom: 2px solid var(--p-honey);
-  padding: 0.85rem 0.95rem;
+  border-top: 2px solid var(--p-honey);
+  border-radius: 22px 22px 0 0;
+  padding: 0.6rem 0.95rem 1.25rem;
+  max-height: 76%;
+  overflow-y: auto;
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.24);
+  animation: iosSheetUp 200ms ease;
+}
+
+.notif-sheet::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--p-border);
+  align-self: center;
+  margin-bottom: 0.25rem;
+}
+
+@keyframes iosSheetUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0.8;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .notif-item {
