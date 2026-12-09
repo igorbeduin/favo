@@ -2,9 +2,9 @@
 import "../styles/prototype.css";
 
 const siteBase = Astro.site?.toString().replace(/\/$/, "") ?? "https://favo.igorbeduin.com";
-const title = "Protótipo Interativo de Design — Favo";
+const title = "Protótipo Mobile-First — Favo";
 const description =
-  "Protótipo clicável do Favo para validar a jornada de login, criação de grupos, lugares, encontros, votação com prazo, lembretes e chat em 4 identidades visuais.";
+  "Protótipo clicável mobile-first do Favo para validar login, busca, notificações, criação de grupos, lugares, encontros, votação com prazo, lembretes e chat em 4 identidades.";
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -31,29 +31,28 @@ const description =
       Pular para o protótipo
     </a>
 
-    <div id="proto-root" class="proto-page" data-identity="mel-petroleo" data-viewport="desktop">
-      <!-- Barra discreta do estúdio de protótipo -->
-      <aside class="studio-bar" aria-label="Controles do protótipo visual">
+    <div id="proto-root" class="proto-page" data-identity="mel-petroleo" data-viewport="mobile">
+      <aside class="studio-bar" aria-label="Controles do protótipo mobile-first">
         <div class="studio-bar-inner">
           <div class="studio-group" role="group" aria-label="Escolher identidade visual">
-            <span class="studio-label">Identidade:</span>
+            <span class="studio-label">Paleta:</span>
             <button type="button" class="studio-pill" data-set-identity="mel-petroleo" aria-pressed="true">
               <span class="swatch-pair" aria-hidden="true">
-                <span class="swatch-dot" style="background:#C87D0A"></span>
+                <span class="swatch-dot" style="background:#A66000"></span>
                 <span class="swatch-dot" style="background:#0F4C5C"></span>
               </span>
               Mel &amp; Petróleo
             </button>
             <button type="button" class="studio-pill" data-set-identity="ocre-ameixa" aria-pressed="false">
               <span class="swatch-pair" aria-hidden="true">
-                <span class="swatch-dot" style="background:#B87000"></span>
+                <span class="swatch-dot" style="background:#9E5A00"></span>
                 <span class="swatch-dot" style="background:#4A1942"></span>
               </span>
               Ocre &amp; Ameixa
             </button>
             <button type="button" class="studio-pill" data-set-identity="ambar-floresta" aria-pressed="false">
               <span class="swatch-pair" aria-hidden="true">
-                <span class="swatch-dot" style="background:#BA7407"></span>
+                <span class="swatch-dot" style="background:#9C5B04"></span>
                 <span class="swatch-dot" style="background:#1B4D3E"></span>
               </span>
               Âmbar &amp; Floresta
@@ -68,19 +67,20 @@ const description =
           </div>
 
           <div class="studio-group">
-            <button type="button" class="studio-pill" id="btn-vp-desktop" aria-pressed="true">Desktop</button>
-            <button type="button" class="studio-pill" id="btn-vp-mobile" aria-pressed="false">Mobile 390px</button>
-            <button type="button" class="studio-pill" id="btn-load-demo">Carregar cenário completo</button>
-            <button type="button" class="studio-pill" id="btn-reset-proto">Reiniciar do zero</button>
+            <button type="button" class="studio-pill" id="btn-vp-mobile" aria-pressed="true">Mobile 390px</button>
+            <button type="button" class="studio-pill" id="btn-vp-mobile-320" aria-pressed="false">320px</button>
+            <button type="button" class="studio-pill" id="btn-vp-desktop" aria-pressed="false">Desktop</button>
+            <button type="button" class="studio-pill" id="btn-load-demo">Cenário completo</button>
+            <button type="button" class="studio-pill" id="btn-reset-proto">Do zero</button>
           </div>
         </div>
       </aside>
 
       <main id="main-content" class="proto-stage">
-        <div id="proto-app-mount">
-          <div class="p-card" style="max-width: 520px; margin: 2rem auto; text-align: center;">
-            <h1>Favo — Protótipo Interativo</h1>
-            <p class="muted">Carregando fluxo interativo...</p>
+        <div id="proto-app-mount" class="phone-frame">
+          <div class="mobile-body" style="justify-content: center; text-align: center;">
+            <h1>Favo — Protótipo Mobile-First</h1>
+            <p class="muted">Carregando protótipo interativo...</p>
           </div>
         </div>
       </main>
