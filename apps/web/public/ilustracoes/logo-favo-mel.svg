@@ -1,0 +1,49 @@
+<svg viewBox="0 0 392 132" width="392" height="132" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="favoHoney" x1="0" y1="16" x2="0" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE173" />
+      <stop offset="52%" stop-color="#F0A219" />
+      <stop offset="100%" stop-color="#C46F05" />
+    </linearGradient>
+    <linearGradient id="favoBeeWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#E4F2F6" stop-opacity="0.82" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sombra tátil deslocada em marrom expresso (casada com o traço das abelhas) -->
+  <g transform="translate(5, 6)">
+    <path d="M16 24 H80 C86 24 90 28 90 34 C90 40 86 44 80 44 H40 V59 H71 C77 59 81 63 81 69 C81 75 77 79 71 79 H40 V106 C40 112 35 116 28 116 C21 116 16 112 16 106 Z" fill="#2C1A0C" />
+    <path d="M90 105 L119 28 C122 22 133 22 136 28 L165 105 C167 111 163 116 156 116 C150 116 146 113 144 107 L139 93 H116 L111 107 C109 113 105 116 99 116 C92 116 88 111 90 105 Z" fill="#2C1A0C" />
+    <path d="M174 33 C172 27 176 22 183 22 C189 22 193 25 195 31 L213 84 L231 31 C233 25 237 22 243 22 C250 22 254 27 252 33 L223 110 C220 116 206 116 203 110 Z" fill="#2C1A0C" />
+    <path d="M300 20 C306 17 314 17 320 20 L349 36 C355 40 359 46 359 53 V85 C359 92 355 98 349 102 L320 118 C314 121 306 121 300 118 L271 102 C265 98 261 92 261 85 V53 C261 46 265 40 271 36 Z" fill="#2C1A0C" />
+  </g>
+
+  <!-- Letras F · A · V · O com preenchimento de mel dourado + contorno expresso -->
+  <path d="M16 24 H80 C86 24 90 28 90 34 C90 40 86 44 80 44 H40 V59 H71 C77 59 81 63 81 69 C81 75 77 79 71 79 H40 V106 C40 112 35 116 28 116 C21 116 16 112 16 106 Z" fill="url(#favoHoney)" stroke="#2C1A0C" stroke-width="4.4" stroke-linejoin="round" />
+  <path d="M90 105 L119 28 C122 22 133 22 136 28 L165 105 C167 111 163 116 156 116 C150 116 146 113 144 107 L139 93 H116 L111 107 C109 113 105 116 99 116 C92 116 88 111 90 105 Z M121 74 H134 L127.5 52 Z" fill="url(#favoHoney)" stroke="#2C1A0C" stroke-width="4.4" stroke-linejoin="round" />
+  <path d="M174 33 C172 27 176 22 183 22 C189 22 193 25 195 31 L213 84 L231 31 C233 25 237 22 243 22 C250 22 254 27 252 33 L223 110 C220 116 206 116 203 110 Z" fill="url(#favoHoney)" stroke="#2C1A0C" stroke-width="4.4" stroke-linejoin="round" />
+  <path d="M300 20 C306 17 314 17 320 20 L349 36 C355 40 359 46 359 53 V85 C359 92 355 98 349 102 L320 118 C314 121 306 121 300 118 L271 102 C265 98 261 92 261 85 V53 C261 46 265 40 271 36 Z" fill="url(#favoHoney)" stroke="#2C1A0C" stroke-width="4.4" stroke-linejoin="round" />
+
+  <!-- Miolo hexagonal do O -->
+  <polygon points="310,47 328,57 328,80 310,90 292,80 292,57" fill="#FFF8E6" stroke="#2C1A0C" stroke-width="3.8" stroke-linejoin="round" />
+
+  <!-- Brilhos especulares cremosos de mel no topo das letras -->
+  <path d="M27 33 H72" stroke="#FFFBE4" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+  <path d="M27 68 H62" stroke="#FFFBE4" stroke-width="3" stroke-linecap="round" opacity="0.55" />
+  <path d="M124 35 L112 66" stroke="#FFFBE4" stroke-width="3.6" stroke-linecap="round" opacity="0.88" />
+  <path d="M185 33 L196 64" stroke="#FFFBE4" stroke-width="3.6" stroke-linecap="round" opacity="0.88" />
+  <path d="M286 38 Q310 26 334 38" stroke="#FFFBE4" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+
+  <!-- Abelhinha simpática pousada no topo direito do O hexagonal -->
+  <g transform="translate(342, 4) rotate(14)">
+    <ellipse cx="11" cy="9" rx="8.5" ry="4.8" transform="rotate(-24 11 9)" fill="url(#favoBeeWing)" stroke="#2C1A0C" stroke-width="2" />
+    <ellipse cx="21" cy="9" rx="8.5" ry="4.8" transform="rotate(22 21 9)" fill="url(#favoBeeWing)" stroke="#2C1A0C" stroke-width="2" />
+    <ellipse cx="16" cy="21" rx="13" ry="10" fill="#FFD858" stroke="#2C1A0C" stroke-width="2.5" />
+    <path d="M11 12.5 V29.5 M18 11.8 V30.2" stroke="#2C1A0C" stroke-width="3.4" stroke-linecap="round" />
+    <circle cx="24" cy="19" r="1.7" fill="#2C1A0C" />
+    <circle cx="22.5" cy="23.5" r="2" fill="#E86F5C" fill-opacity="0.55" />
+    <path d="M24 12 Q28 6 31 8" stroke="#2C1A0C" stroke-width="1.8" stroke-linecap="round" />
+    <circle cx="31" cy="8" r="1.8" fill="#2C1A0C" />
+  </g>
+</svg>
