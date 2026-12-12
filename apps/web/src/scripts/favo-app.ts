@@ -20,6 +20,25 @@ import {
 } from "../lib/v1-panels.js";
 
 const TOKEN_KEY = "favo_session_token";
+
+/** Nome legível de cada preset, igual às opções do formulário de criar favo. */
+const PRESET_LABELS: Record<GroupPreset, string> = {
+  custom: "Personalizado",
+  magic: "Magic: The Gathering",
+  board_games: "Jogos de tabuleiro",
+  sports: "Esportes presenciais",
+  esports: "E-sports",
+  cinema: "Cinema",
+  book_club: "Clube do livro",
+  birthday_event: "Aniversários e eventos",
+  bars: "Bares",
+  picnic: "Piqueniques",
+  meetings: "Reuniões",
+};
+
+function presetLabel(preset: string): string {
+  return PRESET_LABELS[preset as GroupPreset] ?? preset;
+}
 const DEFAULT_API_BASE = "http://127.0.0.1:3333";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -191,11 +210,15 @@ export function initFavoApp(): void {
         makeEl(
           "small",
           "",
-          `${group.visibility === "open" ? "Aberto" : "Fechado"} · ${group.preset}`,
+          `${presetLabel(group.preset)} · ${group.visibility === "open" ? "aberto" : "fechado"}`,
         ),
       );
       btn.addEventListener("click", () => {
-        void selectGroup(group);
+        void selectGroup(group).then(() => {
+          // No celular a sala fica abaixo dos formulários: leva o usuário até ela.
+          const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          groupWorkspace.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+        });
       });
       hiveGrid.append(btn);
     }
@@ -208,9 +231,12 @@ export function initFavoApp(): void {
 
     groupWorkspace.hidden = false;
     groupTitle.textContent = group.name;
-    groupMeta.textContent = `${group.description || "Sem descrição"} — ${
-      group.visibility === "open" ? "Grupo aberto" : "Grupo fechado"
-    } · Módulos: ${group.enabledModules.join(", ")}`;
+    const moduleNames = group.enabledModules.map(
+      (key) => MODULE_CATALOG[key as ModuleKey]?.namePtBr ?? key,
+    );
+    groupMeta.textContent = `${group.description || "Sem descrição"}. ${presetLabel(group.preset)}, ${
+      group.visibility === "open" ? "grupo aberto" : "grupo fechado"
+    }. Módulos: ${moduleNames.join(", ")}.`;
 
     if (activeSocket) {
       activeSocket.close();

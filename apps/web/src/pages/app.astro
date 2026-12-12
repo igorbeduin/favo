@@ -7,25 +7,50 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
 <BaseLayout
   locale="pt-BR"
   title="App — Favo"
-  description="Área autenticada do Favo (v0): colmeia interativa de grupos, amigos, votação de locais, mapas, chat em tempo real, atas e notas."
+  description="Área autenticada do Favo: sua colmeia de grupos, amigos, encontros, votação de lugares, chat, atas e notas."
   canonicalPath="/app"
   noindex={true}
+  bare={true}
 >
-  <div class="container app-shell" id="favo-app-root" data-api-base={apiBase}>
+  <div class="favo-app" id="favo-app-root" data-api-base={apiBase}>
+    <h1 class="visually-hidden">Favo, app de encontros entre amigos</h1>
+    <header class="app-bar">
+      <a class="app-brand" href="/" aria-label="Favo, ir para a página inicial">
+        <!-- Logo provisório até a decisão da issue #40 -->
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="var(--favo-honey-fill)" stroke="var(--favo-ink)" stroke-width="2.2" stroke-linejoin="round" />
+          <circle cx="16" cy="16" r="4.5" fill="var(--favo-surface)" stroke="var(--favo-ink)" stroke-width="2" />
+        </svg>
+        <span>Favo</span>
+      </a>
+      <div class="app-bar-actions">
+        <strong id="user-label" class="app-user logged-only"></strong>
+        <button type="button" class="icon-btn" id="favo-theme-toggle" aria-label="Alternar tema claro ou escuro">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor" /></svg>
+        </button>
+        <button id="logout-btn" class="btn btn-ghost btn-small logged-only" type="button">Sair</button>
+      </div>
+    </header>
+
     <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
 
     <!-- Autenticação -->
-    <section id="auth-section">
-      <span class="pill">Favo v0 · Linha B (Colmeia Interativa)</span>
-      <h1>Entre na sua colmeia</h1>
-      <p class="hero-lead">
-        Conectado à API real (<code>{apiBase}</code>). Crie uma conta ou entre para montar seus
-        favos, marcar encontros, votar em locais e registrar atas.
-      </p>
+    <section id="auth-section" class="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-hero">
+        <img
+          class="auth-illustration"
+          src="/ilustracoes/nicho-4-abelhas.svg"
+          width="640"
+          height="360"
+          alt="Quatro abelhas sentadas num sofá hexagonal cor de mel, jogando cartas em volta de uma mesa."
+        />
+        <h2 id="auth-title" class="auth-title">Sua colmeia para marcar encontros com os amigos.</h2>
+        <p class="auth-lead">Grupos, lugares com apelido, votação com prazo, chat e atas de cada encontro.</p>
+      </div>
 
-      <div class="auth-grid">
-        <form id="login-form" class="card">
-          <h2>Entrar</h2>
+      <div class="auth-forms">
+        <form id="login-form" class="card auth-card">
+          <h3>Entrar no Favo</h3>
           <div class="field-group">
             <label for="login-email">E-mail</label>
             <input id="login-email" name="email" type="email" required autocomplete="email" />
@@ -34,61 +59,65 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
             <label for="login-password">Senha</label>
             <input id="login-password" name="password" type="password" required autocomplete="current-password" />
           </div>
-          <button class="btn btn-primary" type="submit">Entrar</button>
+          <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+          <button class="btn btn-ghost btn-block" type="button" data-auth-switch="register">Não tem conta? Criar conta</button>
         </form>
 
-        <form id="register-form" class="card">
-          <h2>Criar conta</h2>
+        <form id="register-form" class="card auth-card" hidden>
+          <h3>Criar conta</h3>
           <div class="field-group">
             <label for="reg-name">Nome de exibição</label>
             <input id="reg-name" name="displayName" type="text" required minlength="2" autocomplete="name" />
           </div>
           <div class="field-group">
-            <label for="reg-handle">Handle (@apelido)</label>
-            <input id="reg-handle" name="handle" type="text" required minlength="3" placeholder="igor.beduin" />
+            <label for="reg-handle">Apelido (@handle)</label>
+            <input id="reg-handle" name="handle" type="text" required minlength="3" autocomplete="username" placeholder="igor.beduin" />
           </div>
           <div class="field-group">
             <label for="reg-email">E-mail</label>
             <input id="reg-email" name="email" type="email" required autocomplete="email" />
           </div>
           <div class="field-group">
-            <label for="reg-password">Senha (mín. 8 caracteres)</label>
+            <label for="reg-password">Senha (mínimo de 8 caracteres)</label>
             <input id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" />
           </div>
-          <button class="btn btn-secondary" type="submit">Criar conta</button>
+          <button class="btn btn-primary btn-block" type="submit">Criar conta</button>
+          <button class="btn btn-ghost btn-block" type="button" data-auth-switch="login">Já tenho conta. Entrar</button>
         </form>
+        <p class="api-note">API: <code>{apiBase}</code></p>
       </div>
     </section>
 
     <!-- Área logada -->
     <div id="app-main" hidden>
-      <div class="app-topbar">
-        <div>
-          <strong id="user-label"></strong>
+      <nav class="tab-bar" aria-label="Áreas do Favo">
+        <div class="tab-bar-inner" role="tablist">
+          <button id="nav-tab-hive" class="tab-bar-btn" type="button" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5 12 5.8v4.6L8 12.7 4 10.4V5.8Zm8 0 4 2.3v4.6l-4 2.3-4-2.3V5.8ZM12 11.3l4 2.3v4.6l-4 2.3-4-2.3v-4.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+            <span>Colmeia</span>
+          </button>
+          <button id="nav-tab-friends" class="tab-bar-btn" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="16.5" cy="8.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M16 13.6c2.4.1 4 1.7 4.5 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            <span>Amigos</span>
+          </button>
+          <button id="nav-tab-frequent" class="tab-bar-btn" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="10" r="2.4" fill="currentColor" /></svg>
+            <span>Lugares</span>
+          </button>
         </div>
-        <div class="app-nav-tabs" role="tablist" aria-label="Áreas do Favo">
-          <button id="nav-tab-hive" class="tab-btn" type="button" role="tab" aria-selected="true">Colmeia</button>
-          <button id="nav-tab-friends" class="tab-btn" type="button" role="tab" aria-selected="false">Amigos</button>
-          <button id="nav-tab-frequent" class="tab-btn" type="button" role="tab" aria-selected="false">Lugares frequentes</button>
-          <button id="logout-btn" class="mini-btn" type="button">Sair</button>
-        </div>
-      </div>
+      </nav>
 
       <!-- Visão 1: Colmeia de Grupos (Linha B) -->
-      <section id="view-hive" class="app-shell" style="padding-block: 0;">
-        <div class="hive-field">
-          <div class="hive-field-head">
-            <div>
-              <h2>Seus favos</h2>
-              <p style="margin: 0;">Toque em um nicho hexagonal para abrir a sala do grupo.</p>
-            </div>
-          </div>
-          <div id="hive-grid" class="hive-grid"></div>
+      <section id="view-hive" class="app-view">
+        <div class="view-head">
+          <h2>Seus favos</h2>
+          <p>Toque num nicho para abrir a sala do grupo.</p>
         </div>
+        <div id="hive-grid" class="hive-grid"></div>
 
-        <details class="card">
-          <summary style="cursor: pointer; font-weight: 700;">Criar novo favo (grupo)</summary>
-          <form id="create-group-form" style="margin-top: 1rem;">
+        <details class="card fold">
+          <summary>Criar novo favo</summary>
+          <form id="create-group-form" class="fold-body">
             <div class="split-2">
               <div class="field-group">
                 <label for="g-name">Nome do grupo</label>
@@ -126,9 +155,10 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
           </form>
         </details>
 
-        <details class="card">
-          <summary style="cursor: pointer; font-weight: 700;">Mesclar dois favos (cria 3º grupo e arquiva os originais em só leitura)</summary>
-          <form id="merge-groups-form" style="margin-top: 1rem;">
+        <details class="card fold">
+          <summary>Mesclar dois favos</summary>
+          <p class="fold-hint">Cria um 3º grupo com tudo dos dois e deixa os originais arquivados, só para leitura.</p>
+          <form id="merge-groups-form" class="fold-body">
             <div class="split-2">
               <div class="field-group">
                 <label for="merge-group-a">Grupo A</label>
@@ -161,31 +191,31 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
             </div>
             <button class="btn btn-secondary" type="submit">Mesclar / propor mesclagem</button>
           </form>
-          <div style="margin-top: 1rem;">
+          <div class="fold-body">
             <h3>Propostas de mesclagem</h3>
             <ul id="merge-proposals-list" class="item-list"></ul>
           </div>
         </details>
 
         <!-- Sala interna do grupo selecionado -->
-        <section id="group-workspace" class="workspace-panel" hidden>
-          <div>
-            <h2 id="active-group-title" style="margin-bottom: 0.25rem;"></h2>
-            <p id="active-group-meta" style="margin: 0; color: var(--favo-ink-muted);"></p>
-            <div id="group-lineage-banner" class="status-banner" hidden style="margin-top: 0.75rem;"></div>
+        <section id="group-workspace" class="room" hidden aria-labelledby="active-group-title">
+          <div class="room-head">
+            <h2 id="active-group-title"></h2>
+            <p id="active-group-meta"></p>
+            <div id="group-lineage-banner" class="status-banner" hidden></div>
           </div>
 
-          <div class="app-nav-tabs" role="tablist" aria-label="Abas do grupo">
-            <button id="group-tab-meetups" class="tab-btn" type="button" role="tab" aria-selected="true">Encontros & Votação</button>
-            <button id="group-tab-chat" class="tab-btn" type="button" role="tab" aria-selected="false">Chat & Fixados</button>
-            <button id="group-tab-sessions" class="tab-btn" type="button" role="tab" aria-selected="false">Atas & Notas</button>
-            <button id="group-tab-places" class="tab-btn" type="button" role="tab" aria-selected="false">Locais & Notas</button>
-            <button id="group-tab-modules" class="tab-btn" type="button" role="tab" aria-selected="false">Módulos & Estatísticas</button>
+          <div class="segmented" role="tablist" aria-label="Abas do grupo">
+            <button id="group-tab-meetups" class="seg-btn" type="button" role="tab" aria-selected="true">Encontros</button>
+            <button id="group-tab-chat" class="seg-btn" type="button" role="tab" aria-selected="false">Chat</button>
+            <button id="group-tab-sessions" class="seg-btn" type="button" role="tab" aria-selected="false">Atas</button>
+            <button id="group-tab-places" class="seg-btn" type="button" role="tab" aria-selected="false">Lugares</button>
+            <button id="group-tab-modules" class="seg-btn" type="button" role="tab" aria-selected="false">Módulos</button>
           </div>
 
           <!-- Aba 1: Encontros & Votação -->
           <div id="panel-meetups" class="split-2">
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <form id="create-meetup-form" class="card">
                 <h3>Marcar encontro</h3>
                 <div class="field-group">
@@ -205,15 +235,16 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
 
               <div class="card">
                 <h3>Buscar local no mapa</h3>
-                <form id="map-search-form" class="inline-actions" style="margin-bottom: 0.75rem;">
-                  <input id="map-search-input" type="search" placeholder="Ex.: Taverna, Café, Bar..." style="min-height: 44px; flex: 1; padding: 0.45rem 0.7rem;" />
+                <form id="map-search-form" class="inline-form">
+                  <label class="visually-hidden" for="map-search-input">Buscar local no mapa</label>
+                  <input id="map-search-input" type="search" placeholder="Ex.: Taverna, café, bar…" />
                   <button class="btn btn-secondary" type="submit">Buscar</button>
                 </form>
                 <ul id="map-search-results" class="item-list"></ul>
               </div>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <div>
                 <h3>Encontros do grupo</h3>
                 <ul id="meetups-list" class="item-list"></ul>
@@ -223,8 +254,8 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
           </div>
 
           <!-- Aba 2: Chat & Fixados -->
-          <div id="panel-chat" hidden style="display: flex; flex-direction: column; gap: 1rem;">
-            <div class="field-group" style="max-width: 340px;">
+          <div id="panel-chat" class="stack" hidden>
+            <div class="field-group narrow">
               <label for="chat-meetup-filter">Contexto da conversa</label>
               <select id="chat-meetup-filter"></select>
             </div>
@@ -236,15 +267,16 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
               <h3>Mensagens</h3>
               <ul id="chat-messages-list" class="item-list"></ul>
             </div>
-            <form id="chat-form" class="inline-actions">
-              <input id="chat-input" type="text" placeholder="Escreva uma mensagem..." style="min-height: 44px; flex: 1; padding: 0.5rem 0.75rem;" />
+            <form id="chat-form" class="inline-form chat-composer">
+              <label class="visually-hidden" for="chat-input">Mensagem</label>
+              <input id="chat-input" type="text" placeholder="Escreva uma mensagem…" />
               <button class="btn btn-primary" type="submit">Enviar</button>
             </form>
           </div>
 
           <!-- Aba 3: Atas & Notas -->
           <div id="panel-sessions" hidden class="split-2">
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <div class="field-group">
                 <label for="session-meetup-select">Sessão</label>
                 <select id="session-meetup-select"></select>
@@ -273,7 +305,7 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
                 <button class="btn btn-secondary" type="submit">Salvar nota</button>
               </form>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <div>
                 <h3>Notas desta sessão</h3>
                 <ul id="session-notes-list" class="item-list"></ul>
@@ -291,7 +323,7 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
               <h3>Lugares mais frequentados do grupo</h3>
               <ul id="group-frequent-list" class="item-list"></ul>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <form id="place-note-form" class="card">
                 <h3>Notas sobre um local</h3>
                 <div class="field-group">
@@ -328,10 +360,10 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
 
           <!-- Aba 5: Módulos & Estatísticas (v1 #13, #14, #15) -->
           <div id="panel-modules" hidden class="split-2">
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <form id="group-modules-form" class="card">
                 <h3>Módulos ativos neste favo</h3>
-                <div id="group-modules-checkboxes" style="display: grid; gap: 0.5rem; margin-bottom: 0.75rem;"></div>
+                <div id="group-modules-checkboxes" class="check-grid"></div>
                 <button class="btn btn-secondary" type="submit">Salvar módulos do grupo</button>
               </form>
 
@@ -347,17 +379,18 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
                     <select id="mod-key-select" required></select>
                   </div>
                 </div>
-                <div id="mod-catalog-bar" class="inline-actions" hidden style="margin-bottom: 0.75rem;">
-                  <input id="mod-catalog-query" type="search" placeholder="Autocomplete opcional (Scryfall / BGG / TMDB / Open Library)..." style="min-height: 40px; flex: 1; padding: 0.4rem 0.65rem;" />
+                <div id="mod-catalog-bar" class="inline-form" hidden>
+                  <label class="visually-hidden" for="mod-catalog-query">Buscar no catálogo</label>
+                  <input id="mod-catalog-query" type="search" placeholder="Opcional: Scryfall, BGG, TMDB ou Open Library…" />
                   <button id="mod-catalog-search-btn" class="btn btn-secondary" type="button">Buscar catálogo</button>
                 </div>
-                <ul id="mod-catalog-results" class="item-list" style="margin-bottom: 0.75rem;"></ul>
-                <div id="mod-dynamic-fields" style="display: grid; gap: 0.65rem; margin-bottom: 0.75rem;"></div>
+                <ul id="mod-catalog-results" class="item-list"></ul>
+                <div id="mod-dynamic-fields" class="check-grid"></div>
                 <button class="btn btn-primary" type="submit">Salvar registro</button>
               </form>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <div class="stack">
               <div>
                 <h3>Registros modulares da sessão</h3>
                 <ul id="module-entries-list" class="item-list"></ul>
@@ -372,8 +405,11 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
       </section>
 
       <!-- Visão 2: Amigos -->
-      <section id="view-friends" class="workspace-panel" hidden>
-        <h2>Lista geral de amigos</h2>
+      <section id="view-friends" class="app-view" hidden>
+        <div class="view-head">
+          <h2>Amigos</h2>
+          <p>Adicione pelo apelido ou mande um código de convite.</p>
+        </div>
         <div class="split-2">
           <form id="friend-request-form" class="card">
             <h3>Adicionar por handle</h3>
@@ -387,9 +423,10 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
           <div class="card">
             <h3>Convite por link / código</h3>
             <button id="create-invite-btn" class="btn btn-secondary" type="button">Gerar código de convite</button>
-            <p id="invite-output" style="font-size: 0.88rem; word-break: break-all;"></p>
-            <form id="redeem-invite-form" class="inline-actions">
-              <input id="invite-code-input" type="text" required placeholder="Colar código recebido" style="min-height: 44px; flex: 1; padding: 0.45rem 0.7rem;" />
+            <p id="invite-output" class="invite-output"></p>
+            <form id="redeem-invite-form" class="inline-form">
+              <label class="visually-hidden" for="invite-code-input">Código de convite recebido</label>
+              <input id="invite-code-input" type="text" required placeholder="Colar código recebido" />
               <button class="btn btn-primary" type="submit">Resgatar</button>
             </form>
           </div>
@@ -398,8 +435,11 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
       </section>
 
       <!-- Visão 3: Lugares mais frequentados (geral) -->
-      <section id="view-frequent" class="workspace-panel" hidden>
-        <h2>Seus lugares mais frequentados (todos os grupos)</h2>
+      <section id="view-frequent" class="app-view" hidden>
+        <div class="view-head">
+          <h2>Lugares</h2>
+          <p>Onde você mais se encontra, somando todos os grupos.</p>
+        </div>
         <ul id="overall-frequent-list" class="item-list"></ul>
       </section>
     </div>
@@ -407,5 +447,19 @@ const apiBase = import.meta.env.PUBLIC_API_URL ?? "http://127.0.0.1:3333";
 
   <script>
     import "../scripts/favo-app.ts";
+
+    // Alterna entre "Entrar" e "Criar conta" sem sair da tela.
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-auth-switch]")) {
+      btn.addEventListener("click", () => {
+        const toRegister = btn.dataset.authSwitch === "register";
+        const login = document.getElementById("login-form");
+        const register = document.getElementById("register-form");
+        if (!login || !register) return;
+        login.hidden = toRegister;
+        register.hidden = !toRegister;
+        const target = toRegister ? "reg-name" : "login-email";
+        document.getElementById(target)?.focus();
+      });
+    }
   </script>
 </BaseLayout>
