@@ -38,3 +38,14 @@ O **Favo** trata cada grupo de amigos como um **nicho vivo dentro de uma colmeia
 - **Fontes:** pilha nativa de alto rendimento (`ui-rounded` para títulos + `ui-sans-serif / system-ui` para leitura) — zero requisição externa de fonte, garantindo LCP imediato.
 - **Responsividade obrigatória:** validada em `320 px`, `390 px`, `768 px`, `1280 px` e `1440 px+` com zero scroll horizontal acidental; em telas estreitas (`320–480 px`), a colmeia se reorganiza em grade de 1–2 colunas fluidas sem cortar rótulos.
 - **Acessibilidade (WCAG 2.2 AA+):** contraste mínimo `4.5:1` em texto normal, `:focus-visible` de `3 px` sempre visível, `scroll-margin-top` em cabeçalhos âncora, skip link no topo e `aria-live="polite"` para feedbacks de chat/votação/salvamento.
+
+## App logado (`/app`) — casca mobile-first vinda do protótipo (issue #42, fase 1)
+
+> Decisão do dono em 12/12/2026: levar o `/prototipo` (Mel & Petróleo, fundo em mel escuro, referência iPhone 14) para o `/app` real. Modo **Restrained** dentro da sala do grupo, com a ilustração do nicho como único momento expressivo, na tela de entrada.
+
+- **Paleta do app:** `styles/app.css` redefine os tokens `--favo-*` só dentro de `.favo-app`, então `.btn`, `.card` e os formulários herdam a paleta sem um segundo sistema de tokens. Claro = **Mel & Petróleo** (fundo `#D4942A` com textura sutil de favos, superfícies creme `#FFF8E6`, ação `#8C4B00`). Escuro = **Colmeia Noturna** (fundo `#2B1A08`, superfícies `#3B250D`, ação `#F4B632` com texto `#1D1308`). Todos os pares de texto passam AA (o menor é 5,62:1) e as bordas de campo passam 3:1.
+- **Sem cromo de site:** `BaseLayout` ganhou `bare` para páginas de app. O `/app` traz a própria barra superior (logo, usuário, tema e Sair) e um único `<h1>` acessível.
+- **Navegação na zona do polegar:** barra de abas fixa embaixo (Colmeia, Amigos e Lugares, com alvo de 68 px) no celular. A partir de 900 px ela vira pílulas grudadas logo abaixo da barra superior.
+- **Sala do grupo:** cabeçalho com faixa de mel, abas segmentadas roláveis e grudadas ao rolar (Encontros, Chat, Atas, Lugares e Módulos) e campo de mensagem fixo acima da barra de abas. Ao tocar num nicho, a tela rola até a sala.
+- **Logo provisório:** o hexágono com miolo do cabeçalho do site, até a decisão da issue #40.
+- **Próximas fases (#42):** assistentes de criar grupo e criar encontro, RSVP em assentos hexagonais, votação com prazo, lembretes e notificações, e login com Google (precisa de backend e OK do dono).

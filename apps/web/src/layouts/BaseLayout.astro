@@ -11,6 +11,8 @@ export interface Props {
   alternateEnPath?: string;
   noindex?: boolean;
   jsonLd?: Record<string, unknown>;
+  /** Página de app (ex.: /app): sem cabeçalho e rodapé do site; a página traz a própria navegação. */
+  bare?: boolean;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
   alternateEnPath,
   noindex = false,
   jsonLd,
+  bare = false,
 } = Astro.props;
 
 const copy = SITE_DICTIONARY[locale];
@@ -37,8 +40,8 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFBF3" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171512" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content={bare ? "#D4942A" : "#FFFBF3"} />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content={bare ? "#2B1A08" : "#171512"} />
     <link rel="canonical" href={canonicalUrl} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     {alternatePtPath && <link rel="alternate" hreflang="pt-BR" href={`${siteBase}${alternatePtPath}`} />}
@@ -78,6 +81,7 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
       {locale === "pt-BR" ? "Pular para o conteúdo principal" : "Skip to main content"}
     </a>
 
+    {!bare && (
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href={locale === "pt-BR" ? "/" : "/en/"}>
@@ -109,16 +113,19 @@ const canonicalUrl = `${siteBase}${canonicalPath}`;
         </nav>
       </div>
     </header>
+    )}
 
     <main id="main-content">
       <slot />
     </main>
 
+    {!bare && (
     <footer class="site-footer">
       <div class="container">
         <p>{copy.footerNote}</p>
       </div>
     </footer>
+    )}
 
     <script is:inline>
       (() => {
